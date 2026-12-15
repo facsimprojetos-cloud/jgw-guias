@@ -561,10 +561,12 @@ const Conf = {
     this.modo = 'dias'; this.sel = null;
     $('#pag').innerHTML = `<div class="linha" style="justify-content:space-between;margin-bottom:12px">
         <h2 style="margin:0">Conferência</h2>
+        <div class="linha"><button class="btn" id="csinc">🔄 Atualizar com o AppSheet</button><span class="muted" id="csinfo"></span></div>
         <div class="filtros" style="margin:0"><button class="chip ${this.soAbertos ? 'ativo' : ''}" data-o="1">A tratar</button>
           <button class="chip ${this.soAbertos ? '' : 'ativo'}" data-o="0">Todos (60 dias)</button></div></div>
       <div id="cdias"><div class="muted">carregando…</div></div>`;
     $('#pag').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { this.soAbertos = b.dataset.o === '1'; this.telaDias(); });
+    this.ligarSinc();
     let dias;
     try { dias = await rpc('conferencia_dias', { p_so_abertos: this.soAbertos }); }
     catch (e) { $('#cdias').innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`; return; }
@@ -590,6 +592,32 @@ const Conf = {
     $('#cdias').querySelectorAll('.mcard').forEach(c => c.onclick = () => this.abrirDia(c.dataset.m, c.dataset.d));
   },
 
+  // ---------- botão Atualizar: AppSheet ⇄ Supabase ----------
+  async ligarSinc() {
+    const b = $('#csinc'); if (!b) return;
+    b.onclick = () => this.sincronizar(b);
+    const u = await rpc('ultima_sincronizacao').catch(() => null);
+    if (u && $('#csinfo')) $('#csinfo').textContent = (u.em ? 'última: ' + dataHoraBR(u.em) : 'nunca atualizado') + (u.a_enviar ? ` · ${u.a_enviar} alteração(ões) esperando ir para a planilha` : '');
+  },
+  async sincronizar(b) {
+    b.disabled = true; const txt = b.textContent; b.textContent = '⏳ Atualizando… (pode levar 1 minuto)';
+    try {
+      const { data, error } = await sb.functions.invoke('jgw-sincronizar', { body: {} });
+      let r = data;
+      if (error) { try { r = await error.context.json(); } catch (x) { r = { erro: error.message }; } }
+      if (!r || r.erro) throw new Error(r?.erro || 'Não foi possível atualizar.');
+      const pp = r.para_planilha || {}, dp = r.da_planilha || {}, cf = (r.resumo || {}).conferencia || {};
+      await perguntar('Atualizado', `<div class="grade" style="gap:6px">
+        <div>✅ <b>Supabase → planilha:</b> ${pp.conferencia || 0} na Conferência, ${pp.controle_atualizados || 0} atualizado(s) e ${pp.controle_novos || 0} novo(s) no Controle.</div>
+        <div>✅ <b>AppSheet → Supabase:</b> ${dp['Lançamento'] ?? '—'} lançamentos e ${dp['Conferência Serviços'] ?? '—'} linhas da conferência lidas.</div>
+        <div class="muted">Na conferência agora: ${cf.PENDENTE || 0} pendente(s) e ${cf.DIVERGENCIA || 0} divergência(s) da planilha · ${r.segundos ?? '?'} s</div>
+        ${(pp.nao_achados || []).length ? `<div class="msg aviso">Não achei na planilha: ${pp.nao_achados.map(esc).join(', ')}</div>` : ''}</div>`, { ok: 'OK', cancelar: 'Fechar' });
+      toast('Atualizado');
+    } catch (e) { toast(erroMsg(e), true); }
+    finally { b.disabled = false; b.textContent = txt; }
+    if (this.modo === 'dia' && this.dia) this.abrirDia(this.dia.motorista, this.dia.data); else this.telaDias();
+  },
+
   // ---------- 2ª tela: tudo o que o motorista lançou no dia ----------
   async abrirDia(motorista, data) {
     this.modo = 'dia';
@@ -598,13 +626,15 @@ const Conf = {
     $('#pag').innerHTML = `<div class="linha" style="margin-bottom:12px">
         <button class="btn sec peq" id="cvoltar">← Motoristas</button>
         <h2 style="margin:0">${esc(motorista)} <span class="muted" style="font-size:16px;font-weight:600">· ${tituloDia(data)}${tituloDia(data).includes('·') ? '' : ' · ' + dataBR(data)}</span></h2>
-        <span class="esp" style="flex:1"></span><span class="muted" id="cresumo"></span></div>
+        <span class="esp" style="flex:1"></span><span class="muted" id="cresumo"></span>
+        <button class="btn sec peq" id="csinc">🔄 Atualizar com o AppSheet</button><span class="muted oculto" id="csinfo"></span></div>
       <div class="conf"><div>
         <div class="filtros" id="cfstatus"></div>
         <div class="filtros" id="cftipo"></div>
         <div class="lista" id="clista"><div class="muted">carregando…</div></div></div>
       <div id="cdet"><div class="cartao muted">Escolha uma guia na lista.</div></div></div>`;
     $('#cvoltar').onclick = () => this.telaDias();
+    this.ligarSinc();
     await this.carregar();
     const prim = this.sel && this.itens.find(x => x.id === this.sel) ? this.sel : this.itens.find(x => ['PENDENTE','DIVERGENCIA'].includes(x.status))?.id;
     if (prim) this.abrirItem(prim);
