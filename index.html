@@ -184,6 +184,8 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const db = sb.schema('jgw');
 const BUCKET = 'jgw-guias';
 const DOMINIO_LOGIN = '@jgw.gutgestao.com.br'; // usuário sem @ entra só com o nome
+// login do motorista = nome dele (sem acento, minúsculo, espaço vira ponto). Ex.: "João Paulo" → joao.paulo
+const loginDoNome = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '');
 const loginCurto = e => String(e || '').endsWith(DOMINIO_LOGIN) ? e.slice(0, -DOMINIO_LOGIN.length) : (e || '');
 let CUSTO_FIXO = 150;
 
@@ -271,16 +273,16 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); 
 
 function telaLogin(aviso) {
   document.body.className = '';
-  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Entre com seu usuário (ou e-mail) e senha.</p>
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Motorista: entre com o seu nome e a sua senha.</p>
     ${aviso ? `<div class="msg erro">${esc(aviso)}</div>` : ''}
     <div class="grade" style="margin-top:14px">
-      <label class="campo">Usuário ou e-mail<input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="campo">Nome (ou e-mail do escritório)<input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label class="campo">Senha<input id="lsenha" type="password" autocomplete="current-password"></label>
       <button class="btn grande" id="lentrar">Entrar</button>
       <div class="linha" style="justify-content:space-between"><button class="btn sec peq" id="lcriar">Criar conta</button>
       <button class="btn sec peq" id="lesqueci">Esqueci a senha</button></div>
       <div id="lmsg"></div></div></div>`;
-  const digitado = () => $('#lemail').value.trim().toLowerCase(), email = () => digitado() && !digitado().includes('@') ? digitado() + DOMINIO_LOGIN : digitado(), senha = () => $('#lsenha').value;
+  const digitado = () => $('#lemail').value.trim().toLowerCase(), email = () => digitado() && !digitado().includes('@') ? loginDoNome(digitado()) + DOMINIO_LOGIN : digitado(), senha = () => $('#lsenha').value;
   const msg = (t, c = 'erro') => $('#lmsg').innerHTML = `<div class="msg ${c}">${esc(t)}</div>`;
   $('#lentrar').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: email(), password: senha() });
@@ -1069,15 +1071,45 @@ const Turnos = {
 // ---------------- Cadastros ----------------
 const Cadastros = {
   aba: 'motoristas',
+  editarMotorista(item, usuario) {
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal"><h3>${item ? 'Editar motorista' : 'Novo motorista'}</h3><div class="grade">
+      <label class="campo">Nome<input id="mn" value="${esc(item?.nome || '')}"></label>
+      <div class="muted" id="mlog"></div>
+      <label class="campo">${usuario ? 'Nova senha provisória (em branco mantém a atual)' : 'Senha provisória (mínimo 6)'}<input id="ms" autocomplete="new-password"></label>
+      <div class="muted">No primeiro acesso o motorista troca por uma senha só dele.</div>
+      <label class="campo">Ativo<select id="ma"><option value="true">Sim</option><option value="false" ${item && !item.ativo ? 'selected' : ''}>Não</option></select></label>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="mc">Cancelar</button><button class="btn" id="mo">Salvar</button></div></div></div>`;
+    document.body.appendChild(f);
+    const mostraLogin = () => $('#mlog', f).innerHTML = usuario ? `Entra no app como <b>${esc(loginCurto(usuario.email))}</b>.`
+      : $('#mn', f).value.trim() ? `Vai entrar no app como <b>${esc(loginDoNome($('#mn', f).value))}</b>.` : '';
+    $('#mn', f).oninput = mostraLogin; mostraLogin();
+    $('#mc', f).onclick = () => f.remove();
+    $('#mo', f).onclick = async () => {
+      const nome = $('#mn', f).value.trim(), senha = $('#ms', f).value, ativo = $('#ma', f).value;
+      if (!nome) return toast('Informe o nome.', true);
+      if (senha && senha.length < 6) return toast('A senha precisa ter pelo menos 6 caracteres.', true);
+      $('#mo', f).disabled = true;
+      try {
+        const id = await rpc('salvar_cadastro', { p_tabela: 'motoristas', p_id: item?.id ?? null, p: { nome, ativo } });
+        if (senha && usuario) await rpc('redefinir_senha', { p_id: usuario.id, p_senha: senha });
+        else if (senha) await rpc('criar_usuario', { p_login: loginDoNome(nome), p_senha: senha, p_nome: nome, p_perfis: ['operador'], p_motorista_id: id });
+        toast(senha ? `Salvo. Login: ${usuario ? loginCurto(usuario.email) : loginDoNome(nome)}` : 'Salvo'); f.remove(); this.abrir();
+      } catch (e) { $('#mo', f).disabled = false; toast(erroMsg(e), true); }
+    };
+  },
   async abrir() {
     const admin = (EU.perfis || []).includes('admin');
-    const [m, c, cfg, cacs] = await Promise.all([db.from('motoristas').select('*').order('nome'), db.from('caminhoes').select('*').order('codigo'), db.from('config').select('*'),
-      db.from('cacambas').select('*').order('numero')]);
+    const [m, c, cfg, cacs, us] = await Promise.all([db.from('motoristas').select('*').order('nome'), db.from('caminhoes').select('*').order('codigo'), db.from('config').select('*'),
+      db.from('cacambas').select('*').order('numero'), db.from('usuarios').select('id,email,motorista_id,ativo,trocar_senha')]);
+    const loginDe = mid => (us.data || []).find(u => u.motorista_id === mid);
     const abas = [['motoristas','Motoristas'],['caminhoes','Caminhões'],['clientes','Clientes'],['cacambas','Caçambas'],['regras','Regras']];
     const tabela = (cab, linhas) => `<div class="cartao" style="padding:0;overflow:auto"><table><thead><tr>${cab.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>`;
     const corpo = {
       motoristas: `<div class="linha" style="justify-content:flex-end;margin-bottom:10px">${admin ? '<button class="btn peq" id="nm">+ Motorista</button>' : ''}</div>
-        ${tabela(['Nome','E-mail','Situação'], (m.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-m="${x.id}"><td><b>${esc(x.nome)}</b></td><td class="muted">${esc(x.email || '')}</td><td>${x.ativo ? '<span class="selo s-CONFIRMADA">ativo</span>' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join(''))}`,
+        <div class="muted" style="margin-bottom:8px">O motorista entra no app só com o nome e a senha. Cadastre uma senha provisória: no primeiro acesso ele cria a dele.</div>
+        ${tabela(['Nome','Acesso ao app','Situação'], (m.data || []).map(x => { const u = loginDe(x.id); return `<tr class="${admin ? 'clic' : ''}" data-m="${x.id}"><td><b>${esc(x.nome)}</b></td>
+          <td>${u ? `entra como <b>${esc(loginCurto(u.email))}</b>${u.trocar_senha ? ' <span class="selo s-PENDENTE">vai criar a senha</span>' : ''}${u.ativo ? '' : ' <span class="selo s-DESCARTADA">bloqueado</span>'}` : '<span class="muted">sem acesso</span>'}</td><td>${x.ativo ? '<span class="selo s-CONFIRMADA">ativo</span>' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`; }).join(''))}`,
       caminhoes: `<div class="linha" style="justify-content:flex-end;margin-bottom:10px">${admin ? '<button class="btn peq" id="nc">+ Caminhão</button>' : ''}</div>
         ${tabela(['Código','Placa','Situação'], (c.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-c="${x.id}"><td><b>${esc(x.codigo)}</b></td><td>${esc(x.placa || '')}</td><td>${x.ativo ? '<span class="selo s-CONFIRMADA">ativo</span>' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join(''))}`,
       clientes: `<div class="linha" style="margin-bottom:10px"><input id="cbus" placeholder="buscar cliente" style="flex:1;min-width:200px;border:1px solid var(--borda);border-radius:8px;padding:9px 10px">
@@ -1105,9 +1137,9 @@ const Cadastros = {
       };
     };
     if (admin) {
-      $('#nm') && ($('#nm').onclick = () => editar('motoristas', null, [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]));
+      $('#nm') && ($('#nm').onclick = () => this.editarMotorista(null, null));
       $('#nc') && ($('#nc').onclick = () => editar('caminhoes', null, [['codigo','Código (J-001)'],['placa','Placa'],['ativo','Ativo']]));
-      document.querySelectorAll('[data-m]').forEach(tr => tr.onclick = () => editar('motoristas', m.data.find(x => x.id === tr.dataset.m), [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]));
+      document.querySelectorAll('[data-m]').forEach(tr => tr.onclick = () => this.editarMotorista(m.data.find(x => x.id === tr.dataset.m), loginDe(tr.dataset.m)));
       document.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => editar('caminhoes', c.data.find(x => x.id === tr.dataset.c), [['codigo','Código'],['placa','Placa'],['ativo','Ativo']]));
       $('#ncacb') && ($('#ncacb').onclick = async () => { try { await rpc('salvar_cadastro', { p_tabela: 'cacambas', p_id: null, p: { numero: $('#ncac').value } }); toast('Caçamba cadastrada'); this.abrir(); } catch (e) { toast(erroMsg(e), true); } });
       document.querySelectorAll('[data-cfgb]').forEach(b => b.onclick = async () => {
@@ -1148,7 +1180,7 @@ const Acessos = {
       const novo = !id, interno = !!atual && String(atual.email || '').endsWith(DOMINIO_LOGIN);
       f.innerHTML = `<div class="modal"><h3>${novo ? 'Novo usuário' : esc(loginCurto(email))}</h3><div class="grade">
         <label class="campo">Nome<input id="an" value="${esc(atual?.nome || (email || '').split('@')[0])}"></label>
-        ${novo ? `<label class="campo">Usuário ou e-mail<input id="al" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: maria ou maria@email.com"></label>` : ''}
+        ${novo ? `<label class="campo">Usuário ou e-mail<input id="al" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="motorista: o nome (ex.: jetter) · escritório: nome ou e-mail"></label>` : ''}
         ${novo || interno ? `<label class="campo">${novo ? 'Senha provisória (mínimo 6)' : 'Nova senha provisória (em branco mantém a atual)'}<input id="as" autocomplete="new-password"></label>
         <div class="muted">No próximo acesso o app pede para a pessoa criar a própria senha.</div>` : ''}
         <div class="muted">Perfis</div>
@@ -1159,6 +1191,7 @@ const Acessos = {
         ${novo ? '' : `<label class="linha"><input type="checkbox" id="aa" ${atual && !atual.ativo ? '' : 'checked'}> Ativo</label>`}
         <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ac">Cancelar</button><button class="btn" id="ao">Salvar</button></div></div></div>`;
       document.body.appendChild(f);
+      $('#am', f).onchange = () => { const mm = mot.find(x => x.id === $('#am', f).value); if (mm && $('#al', f) && !$('#al', f).value) { $('#al', f).value = loginDoNome(mm.nome); if (!$('#an', f).value) $('#an', f).value = mm.nome; $('#po', f).checked = true; } };
       $('#ac', f).onclick = () => f.remove();
       $('#ao', f).onclick = async () => {
         const perfis = [['pa','admin'],['pe','escritorio'],['po','operador']].filter(([i]) => $('#' + i, f).checked).map(([, v]) => v);
@@ -1168,7 +1201,7 @@ const Acessos = {
         if (novo) {
           $('#ao', f).disabled = true;
           try {
-            const r = await rpc('criar_usuario', { p_login: $('#al', f).value.trim(), p_senha: nova, p_nome: $('#an', f).value, p_perfis: perfis, p_motorista_id: motorista });
+            const r = await rpc('criar_usuario', { p_login: (v => v.includes('@') ? v : loginDoNome(v))($('#al', f).value.trim()), p_senha: nova, p_nome: $('#an', f).value, p_perfis: perfis, p_motorista_id: motorista });
             toast(r.conta_existente ? 'Esse e-mail já tinha conta: liberado com a senha que a pessoa já usa.' : 'Usuário criado: ' + loginCurto(r.email));
             f.remove(); this.abrir();
           } catch (e) { $('#ao', f).disabled = false; toast(erroMsg(e), true); }
