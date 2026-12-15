@@ -144,6 +144,8 @@ const SUPABASE_KEY = 'sb_publishable_CP90sN-553zB3BfUW05NTA_S5ZVPNrP';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const db = sb.schema('jgw');
 const BUCKET = 'jgw-guias';
+const DOMINIO_LOGIN = '@jgw.gutgestao.com.br'; // usuário sem @ entra só com o nome
+const loginCurto = e => String(e || '').endsWith(DOMINIO_LOGIN) ? e.slice(0, -DOMINIO_LOGIN.length) : (e || '');
 let CUSTO_FIXO = 150;
 
 // ================== utilitários ==================
@@ -219,6 +221,7 @@ async function iniciar() {
   if (!session) return telaLogin();
   try { EU = await rpc('eu'); } catch (e) { return telaLogin(erroMsg(e)); }
   if (!EU.cadastrado || !EU.ativo) return telaAguardando();
+  if (EU.trocar_senha) return telaTrocarSenha();
   const p = EU.perfis || [];
   const escritorio = p.includes('admin') || p.includes('escritorio');
   const operador = p.includes('operador');
@@ -229,34 +232,57 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); 
 
 function telaLogin(aviso) {
   document.body.className = '';
-  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Entre com seu e-mail e senha.</p>
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Entre com seu usuário (ou e-mail) e senha.</p>
     ${aviso ? `<div class="msg erro">${esc(aviso)}</div>` : ''}
     <div class="grade" style="margin-top:14px">
-      <label class="campo">E-mail<input id="lemail" type="email" autocomplete="username"></label>
+      <label class="campo">Usuário ou e-mail<input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label class="campo">Senha<input id="lsenha" type="password" autocomplete="current-password"></label>
       <button class="btn grande" id="lentrar">Entrar</button>
       <div class="linha" style="justify-content:space-between"><button class="btn sec peq" id="lcriar">Criar conta</button>
       <button class="btn sec peq" id="lesqueci">Esqueci a senha</button></div>
       <div id="lmsg"></div></div></div>`;
-  const email = () => $('#lemail').value.trim(), senha = () => $('#lsenha').value;
+  const digitado = () => $('#lemail').value.trim().toLowerCase(), email = () => digitado() && !digitado().includes('@') ? digitado() + DOMINIO_LOGIN : digitado(), senha = () => $('#lsenha').value;
   const msg = (t, c = 'erro') => $('#lmsg').innerHTML = `<div class="msg ${c}">${esc(t)}</div>`;
   $('#lentrar').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: email(), password: senha() });
-    if (error) return msg(error.message === 'Invalid login credentials' ? 'E-mail ou senha errados.' : error.message);
+    if (error) return msg(error.message === 'Invalid login credentials' ? 'Usuário ou senha errados.' : error.message);
     iniciar();
   };
   $('#lsenha').onkeydown = e => { if (e.key === 'Enter') $('#lentrar').click(); };
   $('#lcriar').onclick = async () => {
-    if (!email() || senha().length < 6) return msg('Digite o e-mail e uma senha com pelo menos 6 caracteres.');
+    if (!digitado().includes('@') || senha().length < 6) return msg('Digite o e-mail e uma senha com pelo menos 6 caracteres.');
     const { data, error } = await sb.auth.signUp({ email: email(), password: senha(), options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) return msg(error.message);
     if (data.session) return iniciar();
     msg('Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre aqui.', 'ok');
   };
   $('#lesqueci').onclick = async () => {
-    if (!email()) return msg('Digite o e-mail primeiro.');
+    if (!digitado()) return msg('Digite o e-mail primeiro.');
+    if (email().endsWith(DOMINIO_LOGIN)) return msg('Peça ao administrador para redefinir a sua senha.');
     const { error } = await sb.auth.resetPasswordForEmail(email(), { redirectTo: location.origin + location.pathname });
     msg(error ? error.message : 'Enviamos um link para trocar a senha.', error ? 'erro' : 'ok');
+  };
+}
+// primeiro acesso (ou senha redefinida pelo administrador): a pessoa cria a própria senha antes de entrar
+function telaTrocarSenha() {
+  document.body.className = '';
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Olá, ${esc(EU.nome)}. Crie uma senha só sua para continuar.</p>
+    <div class="grade" style="margin-top:14px">
+      <label class="campo">Nova senha (mínimo 6)<input id="ts1" type="password" autocomplete="new-password"></label>
+      <label class="campo">Repita a nova senha<input id="ts2" type="password" autocomplete="new-password"></label>
+      <button class="btn grande" id="tsok">Salvar senha e entrar</button>
+      <button class="btn sec" id="tssair">Sair</button>
+      <div id="tsmsg"></div></div></div>`;
+  const msg = t => $('#tsmsg').innerHTML = `<div class="msg erro">${esc(t)}</div>`;
+  $('#tssair').onclick = () => sb.auth.signOut();
+  $('#tsok').onclick = async () => {
+    const s = $('#ts1').value;
+    if (s.length < 6) return msg('A senha precisa ter pelo menos 6 caracteres.');
+    if (s !== $('#ts2').value) return msg('As duas senhas não são iguais.');
+    $('#tsok').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: s });
+    if (error) { $('#tsok').disabled = false; return msg(/different|same/i.test(error.message) ? 'Escolha uma senha diferente da que você recebeu.' : error.message); }
+    try { await rpc('senha_trocada'); iniciar(); } catch (e) { $('#tsok').disabled = false; msg(erroMsg(e)); }
   };
 }
 async function telaAguardando() {
@@ -869,29 +895,47 @@ const Acessos = {
       <div class="cartao"><h3 style="margin-top:0">Aguardando liberação</h3>${(p.data || []).length ? `<table><tbody>${p.data.map(x => `<tr><td>${esc(x.email)}<div class="muted">${dataHoraBR(x.criado_em)}</div></td>
         <td style="text-align:right"><button class="btn peq" data-lib="${x.id}" data-email="${esc(x.email)}">Liberar</button> <button class="btn sec peq" data-rec="${x.id}">Recusar</button></td></tr>`).join('')}</tbody></table>`
         : '<div class="muted">Ninguém esperando. Quem criar conta no app aparece aqui.</div>'}</div>
-      <div class="cartao"><h3 style="margin-top:0">Usuários</h3><table><tbody>${(u.data || []).map(x => `<tr class="clic" data-u="${x.id}"><td><b>${esc(x.nome)}</b><div class="muted">${esc(x.email || '')}</div></td>
+      <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Usuários</h3><button class="btn peq" id="nu">+ Novo usuário</button></div><table><tbody>${(u.data || []).map(x => `<tr class="clic" data-u="${x.id}"><td><b>${esc(x.nome)}</b><div class="muted">${esc(loginCurto(x.email))}</div></td>
         <td>${(x.perfis || []).map(pf => `<span class="selo s-PENDENTE">${esc(pf)}</span>`).join(' ')} ${x.motorista_id ? `<div class="muted">motorista: ${esc(nomeMot(x.motorista_id))}</div>` : ''}</td>
         <td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">bloqueado</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
     const form = (id, email, atual) => {
       const f = document.createElement('div'); f.className = 'modal-fundo';
       const tem = pf => (atual?.perfis || []).includes(pf);
-      f.innerHTML = `<div class="modal"><h3>${esc(email)}</h3><div class="grade">
+      const novo = !id, interno = !!atual && String(atual.email || '').endsWith(DOMINIO_LOGIN);
+      f.innerHTML = `<div class="modal"><h3>${novo ? 'Novo usuário' : esc(loginCurto(email))}</h3><div class="grade">
         <label class="campo">Nome<input id="an" value="${esc(atual?.nome || (email || '').split('@')[0])}"></label>
+        ${novo ? `<label class="campo">Usuário ou e-mail<input id="al" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: maria ou maria@email.com"></label>` : ''}
+        ${novo || interno ? `<label class="campo">${novo ? 'Senha provisória (mínimo 6)' : 'Nova senha provisória (em branco mantém a atual)'}<input id="as" autocomplete="new-password"></label>
+        <div class="muted">No próximo acesso o app pede para a pessoa criar a própria senha.</div>` : ''}
         <div class="muted">Perfis</div>
         <label class="linha"><input type="checkbox" id="pa" ${tem('admin')?'checked':''}> Admin (tudo, inclusive acessos)</label>
         <label class="linha"><input type="checkbox" id="pe" ${tem('escritorio')?'checked':''}> Escritório (conferência e controle)</label>
         <label class="linha"><input type="checkbox" id="po" ${tem('operador')?'checked':''}> Motorista (abre turno e manda fotos)</label>
         <label class="campo">Motorista ligado a este login<select id="am"><option value="">—</option>${mot.map(x => `<option value="${x.id}" ${atual?.motorista_id === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
-        <label class="linha"><input type="checkbox" id="aa" ${atual && !atual.ativo ? '' : 'checked'}> Ativo</label>
+        ${novo ? '' : `<label class="linha"><input type="checkbox" id="aa" ${atual && !atual.ativo ? '' : 'checked'}> Ativo</label>`}
         <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ac">Cancelar</button><button class="btn" id="ao">Salvar</button></div></div></div>`;
       document.body.appendChild(f);
       $('#ac', f).onclick = () => f.remove();
       $('#ao', f).onclick = async () => {
         const perfis = [['pa','admin'],['pe','escritorio'],['po','operador']].filter(([i]) => $('#' + i, f).checked).map(([, v]) => v);
-        try { await rpc('salvar_usuario', { p_id: id, p_nome: $('#an', f).value, p_perfis: perfis, p_ativo: $('#aa', f).checked, p_motorista_id: $('#am', f).value || null });
+        const motorista = $('#am', f).value || null, nova = $('#as', f)?.value || '';
+        if (!perfis.length && novo) return toast('Marque pelo menos um perfil.', true);
+        if (nova && nova.length < 6) return toast('A senha precisa ter pelo menos 6 caracteres.', true);
+        if (novo) {
+          $('#ao', f).disabled = true;
+          try {
+            const r = await rpc('criar_usuario', { p_login: $('#al', f).value.trim(), p_senha: nova, p_nome: $('#an', f).value, p_perfis: perfis, p_motorista_id: motorista });
+            toast(r.conta_existente ? 'Esse e-mail já tinha conta: liberado com a senha que a pessoa já usa.' : 'Usuário criado: ' + loginCurto(r.email));
+            f.remove(); this.abrir();
+          } catch (e) { $('#ao', f).disabled = false; toast(erroMsg(e), true); }
+          return;
+        }
+        try { await rpc('salvar_usuario', { p_id: id, p_nome: $('#an', f).value, p_perfis: perfis, p_ativo: $('#aa', f).checked, p_motorista_id: motorista });
+          if (nova) await rpc('redefinir_senha', { p_id: id, p_senha: nova });
           toast('Salvo'); f.remove(); this.abrir(); } catch (e) { toast(erroMsg(e), true); }
       };
     };
+    $('#nu').onclick = () => form(null, '', null);
     document.querySelectorAll('[data-lib]').forEach(b => b.onclick = () => form(b.dataset.lib, b.dataset.email, null));
     document.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => { await rpc('recusar_acesso', { p_id: b.dataset.rec }).catch(e => toast(erroMsg(e), true)); this.abrir(); });
     document.querySelectorAll('[data-u]').forEach(tr => tr.onclick = () => { const x = u.data.find(z => z.id === tr.dataset.u); form(x.id, x.email, x); });
