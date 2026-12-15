@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<title>JGW Guias</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --verde:#166534; --verde2:#14532d; --verde-claro:#dcfce7;
+  --amarelo:#a16207; --amarelo-claro:#fef9c3;
+  --vermelho:#b91c1c; --vermelho-claro:#fee2e2;
+  --azul:#1d4ed8; --azul-claro:#dbeafe;
+  --cinza:#64748b; --borda:#e2e8f0; --fundo:#f8fafc; --texto:#0f172a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--fundo);font-size:15px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.oculto{display:none!important}
+header.topo{background:var(--verde2);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;position:sticky;top:0;z-index:20}
+header.topo b{font-size:17px;letter-spacing:.3px}
+header.topo .esp{flex:1}
+header.topo small{opacity:.85}
+header.topo button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:5px 10px}
+nav.abas{display:flex;gap:4px;padding:8px 12px 0;background:#fff;border-bottom:1px solid var(--borda);overflow-x:auto;position:sticky;top:48px;z-index:15}
+nav.abas button{border:0;background:transparent;padding:10px 14px;border-bottom:3px solid transparent;color:var(--cinza);font-weight:600;white-space:nowrap}
+nav.abas button.ativo{color:var(--verde2);border-bottom-color:var(--verde)}
+.cont{padding:16px;max-width:1400px;margin:0 auto}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--verde);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:#fff;color:var(--texto);border:1px solid var(--borda)}
+.btn.perigo{background:var(--vermelho)}
+.btn.aviso{background:var(--amarelo)}
+.btn.peq{padding:6px 10px;font-size:13px;border-radius:8px}
+label.campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--cinza);font-weight:600}
+label.campo input,label.campo select,label.campo textarea{border:1px solid var(--borda);border-radius:8px;padding:9px 10px;color:var(--texto);background:#fff;font-weight:400;font-size:15px}
+.grade{display:grid;gap:12px}
+.grade>*{min-width:0}
+label.campo input,label.campo select,label.campo textarea{width:100%;min-width:0}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.selo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.s-PENDENTE{background:var(--azul-claro);color:var(--azul)}
+.s-DIVERGENCIA{background:var(--amarelo-claro);color:var(--amarelo)}
+.s-DUPLICADA{background:var(--vermelho-claro);color:var(--vermelho)}
+.s-CONFIRMADA{background:var(--verde-claro);color:var(--verde)}
+.s-DESCARTADA{background:#f1f5f9;color:var(--cinza)}
+.t-Colocação{background:#ecfdf5;color:#047857}.t-Troca{background:#eff6ff;color:#1d4ed8}.t-Devolução{background:#fdf4ff;color:#a21caf}
+.msg{padding:10px 12px;border-radius:10px;font-size:14px}
+.msg.aviso{background:var(--amarelo-claro);color:#713f12;border:1px solid #fde68a}
+.msg.erro{background:var(--vermelho-claro);color:#7f1d1d;border:1px solid #fecaca}
+.msg.ok{background:var(--verde-claro);color:#14532d;border:1px solid #bbf7d0}
+.msg.info{background:var(--azul-claro);color:#1e3a8a;border:1px solid #bfdbfe}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--cinza);text-transform:uppercase;letter-spacing:.3px;background:#f8fafc;position:sticky;top:0}
+tr.clic:hover{background:#f1f5f9;cursor:pointer}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--cinza);font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:6px;align-items:center}
+#toast div{background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw}
+#toast div.erro{background:var(--vermelho)}
+.modal-fundo{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:14px;max-width:520px;width:100%;padding:20px;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 10px}
+
+/* ---------- conferência ---------- */
+.conf{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--borda);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px}
+.chip.ativo{background:var(--verde2);color:#fff;border-color:var(--verde2)}
+.chip .n{opacity:.75;margin-left:4px}
+.lista{max-height:calc(100vh - 230px);overflow:auto;display:flex;flex-direction:column;gap:6px}
+.item{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:10px 12px;cursor:pointer}
+.item:hover{border-color:#94a3b8}
+.item.sel{border-color:var(--verde);box-shadow:0 0 0 2px var(--verde-claro)}
+.item .g{font-size:18px;font-weight:800}
+.item .mot{font-size:12px;color:#92400e;margin-top:4px}
+.det{display:grid;grid-template-columns:minmax(280px,44%) 1fr;gap:16px}
+.foto{background:#0f172a;border-radius:12px;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:sticky;top:110px}
+.foto img{max-width:100%;max-height:calc(100vh - 140px);cursor:zoom-in;transition:transform .2s}
+.foto img.zoom{transform:scale(1.9);cursor:zoom-out}
+.foto .sem{color:#cbd5e1;padding:20px;text-align:center;font-size:14px}
+.hist{font-size:13px;border:1px solid var(--borda);border-radius:10px;overflow:hidden}
+.hist div{padding:6px 10px;border-bottom:1px solid var(--borda)}
+.hist div:last-child{border-bottom:0}
+.totais{display:flex;gap:16px;background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:14px}
+.totais b{font-size:16px}
+
+/* ---------- operador (celular) ---------- */
+body.op{background:#f1f5f9}
+.op-cont{max-width:520px;margin:0 auto;padding:14px 14px 100px}
+.op-titulo{font-size:22px;font-weight:800;margin:6px 0 12px}
+.cam-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cam{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:14px 4px;font-weight:800;font-size:18px}
+.cam small{display:block;font-weight:500;font-size:12px;color:var(--cinza)}
+.cam.sel{border-color:var(--verde);background:var(--verde-claro)}
+.grande{width:100%;padding:16px;font-size:18px;border-radius:14px}
+.tipo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tipo{border:2px solid var(--borda);background:#fff;border-radius:12px;padding:14px 4px;font-weight:800;font-size:15px}
+.tipo.sel.Colocação{border-color:#047857;background:#ecfdf5}
+.tipo.sel.Troca{border-color:#1d4ed8;background:#eff6ff}
+.tipo.sel.Devolução{border-color:#a21caf;background:#fdf4ff}
+.input-grande{font-size:28px!important;font-weight:800;letter-spacing:2px;text-align:center;padding:12px!important}
+.turno-box{background:var(--verde2);color:#fff;border-radius:14px;padding:14px 16px}
+.turno-box .l{display:flex;justify-content:space-between;align-items:center}
+.preview{width:100%;border-radius:12px;max-height:340px;object-fit:contain;background:#0f172a}
+.foto-btn{border:2px dashed #94a3b8;background:#fff;border-radius:14px;padding:28px 10px;text-align:center;font-weight:700;color:var(--cinza);display:block;cursor:pointer}
+.envio{background:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--borda)}
+.envio .g{font-size:18px;font-weight:800}
+.rodape-fixo{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--borda);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.rodape-fixo .in{max-width:520px;margin:0 auto;display:flex;gap:8px}
+
+/* ---------- caçambas ---------- */
+.cacs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.cac{border-radius:10px;padding:8px 10px;border:1px solid var(--borda);background:#fff;font-size:12px}
+.cac b{font-size:18px;display:block}
+.cac.livre{background:#f0fdf4;border-color:#bbf7d0}
+.cac.ocupada{background:#fff7ed;border-color:#fed7aa}
+.cac.duas{background:var(--vermelho-claro);border-color:#fecaca}
+
+.login{max-width:380px;margin:10vh auto;padding:0 16px}
+.login h1{color:var(--verde2);margin:0 0 4px}
+@media (max-width:900px){
+  .conf{grid-template-columns:1fr}
+  .det{grid-template-columns:1fr}
+  .foto{position:static}
+  .lista{max-height:none}
+  .g3,.g4{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<div id="toast"></div>
+
+<script>
+// ================== configuração ==================
+const SUPABASE_URL = 'https://swledaccsxcqpffjvtdh.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_CP90sN-553zB3BfUW05NTA_S5ZVPNrP';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = sb.schema('jgw');
+const BUCKET = 'jgw-guias';
+let CUSTO_FIXO = 150;
+
+// ================== utilitários ==================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => v == null || v === '' ? '—' : Number(v).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const dataBR = d => { if (!d) return '—'; const [a,m,dd] = String(d).slice(0,10).split('-'); return `${dd}/${m}/${a}`; };
+const dataHoraBR = t => t ? new Date(t).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : '—';
+const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(/\./g,'').replace(',','.')); return isNaN(n) ? null : n; };
+const STATUS_NOME = {PENDENTE:'Pendente', DIVERGENCIA:'Divergência', DUPLICADA:'Duplicada', CONFIRMADA:'Confirmada', DESCARTADA:'Descartada'};
+
+function toast(t, erro = false) {
+  const d = document.createElement('div'); d.textContent = t; if (erro) d.className = 'erro';
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), erro ? 6000 : 3000);
+}
+function erroMsg(e) {
+  const m = e?.message || String(e);
+  return m.replace(/^CONFIRMAR_KM:\s*/, '').replace(/^CAÇAMBA_OCUPADA:\s*/, '');
+}
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+// janela de confirmação (sem alert/confirm do navegador)
+function perguntar(titulo, texto, { ok = 'Confirmar', cancelar = 'Cancelar', perigo = false, campo = null } = {}) {
+  return new Promise(res => {
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal"><h3>${esc(titulo)}</h3><div style="margin-bottom:14px">${texto}</div>
+      ${campo ? `<label class="campo" style="margin-bottom:14px">${esc(campo)}<input id="mcampo"></label>` : ''}
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" data-r="0">${esc(cancelar)}</button>
+      <button class="btn ${perigo ? 'perigo' : ''}" data-r="1">${esc(ok)}</button></div></div>`;
+    f.addEventListener('click', ev => {
+      const r = ev.target.dataset?.r; if (r === undefined && ev.target !== f) return;
+      const v = campo ? $('#mcampo', f)?.value : true;
+      f.remove(); res(r === '1' ? v : null);
+    });
+    document.body.appendChild(f);
+    if (campo) setTimeout(() => $('#mcampo', f).focus(), 50);
+  });
+}
+async function urlFoto(path) {
+  if (!path) return null;
+  const { data } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600);
+  return data?.signedUrl || null;
+}
+function gps() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
+      () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  });
+}
+async function sha256(buf) {
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+// reduz a foto para mandar rápido no 4G (máx 1800px, JPEG 0.82)
+async function comprimir(file) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(b => r(b || file), 'image/jpeg', 0.82));
+}
+
+// ================== sessão ==================
+let EU = null;
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return telaLogin();
+  try { EU = await rpc('eu'); } catch (e) { return telaLogin(erroMsg(e)); }
+  if (!EU.cadastrado || !EU.ativo) return telaAguardando();
+  const p = EU.perfis || [];
+  const escritorio = p.includes('admin') || p.includes('escritorio');
+  const operador = p.includes('operador');
+  if (operador && (!escritorio || localStorage.getItem('jgw_modo') === 'operador')) return Operador.iniciar();
+  return Escritorio.iniciar();
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); });
+
+function telaLogin(aviso) {
+  document.body.className = '';
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Entre com seu e-mail e senha.</p>
+    ${aviso ? `<div class="msg erro">${esc(aviso)}</div>` : ''}
+    <div class="grade" style="margin-top:14px">
+      <label class="campo">E-mail<input id="lemail" type="email" autocomplete="username"></label>
+      <label class="campo">Senha<input id="lsenha" type="password" autocomplete="current-password"></label>
+      <button class="btn grande" id="lentrar">Entrar</button>
+      <div class="linha" style="justify-content:space-between"><button class="btn sec peq" id="lcriar">Criar conta</button>
+      <button class="btn sec peq" id="lesqueci">Esqueci a senha</button></div>
+      <div id="lmsg"></div></div></div>`;
+  const email = () => $('#lemail').value.trim(), senha = () => $('#lsenha').value;
+  const msg = (t, c = 'erro') => $('#lmsg').innerHTML = `<div class="msg ${c}">${esc(t)}</div>`;
+  $('#lentrar').onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: email(), password: senha() });
+    if (error) return msg(error.message === 'Invalid login credentials' ? 'E-mail ou senha errados.' : error.message);
+    iniciar();
+  };
+  $('#lsenha').onkeydown = e => { if (e.key === 'Enter') $('#lentrar').click(); };
+  $('#lcriar').onclick = async () => {
+    if (!email() || senha().length < 6) return msg('Digite o e-mail e uma senha com pelo menos 6 caracteres.');
+    const { data, error } = await sb.auth.signUp({ email: email(), password: senha(), options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) return msg(error.message);
+    if (data.session) return iniciar();
+    msg('Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre aqui.', 'ok');
+  };
+  $('#lesqueci').onclick = async () => {
+    if (!email()) return msg('Digite o e-mail primeiro.');
+    const { error } = await sb.auth.resetPasswordForEmail(email(), { redirectTo: location.origin + location.pathname });
+    msg(error ? error.message : 'Enviamos um link para trocar a senha.', error ? 'erro' : 'ok');
+  };
+}
+async function telaAguardando() {
+  try { await rpc('solicitar_acesso'); } catch (e) {}
+  const { data: { user } } = await sb.auth.getUser();
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><div class="msg info" style="margin:16px 0">
+    Seu acesso (${esc(user?.email)}) foi pedido. Assim que o escritório liberar, é só abrir o app de novo.</div>
+    <div class="linha"><button class="btn" onclick="iniciar()">Tentar de novo</button><button class="btn sec" onclick="sb.auth.signOut()">Sair</button></div></div>`;
+}
+// troca de senha pelo link do e-mail
+sb.auth.onAuthStateChange(async (ev) => {
+  if (ev !== 'PASSWORD_RECOVERY') return;
+  const nova = await perguntar('Nova senha', 'Digite a nova senha (mínimo 6 caracteres).', { campo: 'Nova senha', ok: 'Salvar' });
+  if (nova) { const { error } = await sb.auth.updateUser({ password: nova }); toast(error ? error.message : 'Senha trocada.', !!error); }
+});
+
+// =====================================================================
+// OPERADOR (celular): abrir turno → várias fotos → fechar turno
+// =====================================================================
+const Operador = {
+  turno: null, caminhoes: [], foto: null, tipo: null,
+  async iniciar() {
+    document.body.className = 'op';
+    const p = EU.perfis || [];
+    const temEscritorio = p.includes('admin') || p.includes('escritorio');
+    $('#raiz').innerHTML = `<header class="topo"><b>JGW Guias</b><span class="esp"></span><small>${esc(EU.motorista || EU.nome)}</small>
+      ${temEscritorio ? `<button onclick="localStorage.setItem('jgw_modo','escritorio');iniciar()">Escritório</button>` : ''}
+      <button onclick="sb.auth.signOut()">Sair</button></header><div class="op-cont" id="op"></div>`;
+    await this.carregar();
+  },
+  async carregar() {
+    try {
+      this.turno = await rpc('meu_turno');
+      if (!this.turno) {
+        const { data } = await db.from('caminhoes').select('*').eq('ativo', true).order('codigo');
+        this.caminhoes = data || [];
+        this.telaAbrir();
+      } else this.telaTurno();
+    } catch (e) { $('#op').innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`; }
+  },
+  telaAbrir() {
+    let cam = null;
+    $('#op').innerHTML = `<div class="op-titulo">Abrir turno</div>
+      <div class="cartao grade">
+        <div><div class="muted" style="margin-bottom:6px">Caminhão</div><div class="cam-grid">
+          ${this.caminhoes.map(c => `<button class="cam" data-id="${c.id}">${esc(c.codigo)}<small>${esc(c.placa || '')}</small></button>`).join('')}
+        </div></div>
+        <label class="campo">KM do painel<input id="okm" class="input-grande" inputmode="numeric" pattern="[0-9]*" placeholder="000000"></label>
+        <div id="okmdica" class="muted"></div>
+        <div id="ogps" class="muted">📍 pegando localização…</div>
+        <button class="btn grande" id="oabrir" disabled>Abrir turno</button>
+        <div id="omsg"></div>
+      </div>`;
+    let local = null;
+    gps().then(l => { local = l; $('#ogps').textContent = l ? '📍 localização ok' : '📍 sem localização (pode continuar)'; });
+    const valida = () => $('#oabrir').disabled = !(cam && $('#okm').value);
+    document.querySelectorAll('.cam').forEach(b => b.onclick = async () => {
+      document.querySelectorAll('.cam').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cam = b.dataset.id; valida();
+      const ult = await rpc('ultimo_km', { p_caminhao: cam }).catch(() => null);
+      $('#okmdica').textContent = ult ? `Último KM registrado neste caminhão: ${Number(ult).toLocaleString('pt-BR')}` : '';
+    });
+    $('#okm').oninput = valida;
+    $('#oabrir').onclick = async () => {
+      const km = parseInt($('#okm').value.replace(/\D/g,''), 10);
+      const abrir = async (confirmar) => {
+        try { await rpc('abrir_turno', { p_caminhao: cam, p_km: km, p_local: local, p_confirmar_km: confirmar }); toast('Turno aberto'); this.carregar(); }
+        catch (e) {
+          if (String(e.message).startsWith('CONFIRMAR_KM') && !confirmar) {
+            const ok = await perguntar('Confere o KM?', esc(erroMsg(e)), { ok: 'Está certo', cancelar: 'Corrigir' });
+            if (ok) return abrir(true);
+          } else $('#omsg').innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`;
+        }
+      };
+      $('#oabrir').disabled = true; await abrir(false); $('#oabrir').disabled = false;
+    };
+  },
+  async telaTurno() {
+    const t = this.turno;
+    this.foto = null; this.tipo = null;
+    $('#op').innerHTML = `
+      <div class="turno-box"><div class="l"><div><div style="font-size:20px;font-weight:800">${esc(t.caminhao)} <small style="font-weight:500">${esc(t.placa || '')}</small></div>
+        <small>Turno aberto ${dataHoraBR(t.aberto_em)} · KM ${Number(t.km_inicial).toLocaleString('pt-BR')}</small></div>
+        <div style="text-align:right"><div style="font-size:24px;font-weight:800" id="ocount">${t.envios}</div><small>guias</small></div></div></div>
+
+      <div class="op-titulo" style="margin-top:18px">Nova guia</div>
+      <div class="cartao grade">
+        <label class="foto-btn" id="ofotobtn">📷 Tirar foto da guia<input id="ofoto" type="file" accept="image/*" capture="environment" class="oculto"></label>
+        <img id="oprev" class="preview oculto">
+        <label class="campo">Número da guia<input id="oguia" class="input-grande" inputmode="numeric" pattern="[0-9]*" placeholder="0000"></label>
+        <div><div class="muted" style="margin-bottom:6px">O que foi feito?</div><div class="tipo-grid">
+          ${['Colocação','Troca','Devolução'].map(x => `<button class="tipo ${x}" data-t="${x}">${x}</button>`).join('')}</div></div>
+        <label class="campo">Observação<input id="oobs" placeholder="opcional"></label>
+        <button class="btn grande" id="oenviar" disabled>Enviar guia</button>
+        <div id="omsg"></div>
+      </div>
+
+      <div class="op-titulo" style="margin-top:18px">Guias deste turno</div>
+      <div class="grade" id="olista"><div class="muted">carregando…</div></div>
+      <div class="rodape-fixo"><div class="in"><button class="btn sec grande" id="ofechar">Fechar turno</button></div></div>`;
+
+    const valida = () => $('#oenviar').disabled = !(this.foto && this.tipo && $('#oguia').value.replace(/\D/g,''));
+    $('#ofoto').onchange = ev => {
+      const f = ev.target.files[0]; if (!f) return;
+      this.foto = f; $('#oprev').src = URL.createObjectURL(f); $('#oprev').classList.remove('oculto');
+      $('#ofotobtn').firstChild.textContent = '📷 Tirar outra foto'; valida();
+    };
+    document.querySelectorAll('.tipo').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.tipo').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); this.tipo = b.dataset.t;
+      valida();
+    });
+    $('#oguia').oninput = valida;
+    $('#oenviar').onclick = () => this.enviar();
+    $('#ofechar').onclick = () => this.fechar();
+    this.lista();
+  },
+  async enviar() {
+    const bt = $('#oenviar'); bt.disabled = true; bt.textContent = 'Enviando…';
+    $('#omsg').innerHTML = '';
+    try {
+      const original = await this.foto.arrayBuffer();
+      const hash = await sha256(original);
+      const blob = await comprimir(this.foto);
+      const caminho = `${this.turno.id}/${crypto.randomUUID()}.jpg`;
+      const local = await gps();
+      const up = await sb.storage.from(BUCKET).upload(caminho, blob, { contentType: 'image/jpeg' });
+      if (up.error) throw up.error;
+      const r = await rpc('registrar_envio', {
+        p_turno: this.turno.id, p_guia: $('#oguia').value, p_tipo: this.tipo, p_foto_path: caminho, p_foto_hash: hash, p_local: local,
+        p_obs: $('#oobs').value
+      });
+      // leitura da foto em segundo plano (não segura o motorista)
+      sb.functions.invoke('jgw-ler-guia', { body: { envio_id: r.envio_id } }).then(() => this.lista()).catch(() => {});
+      this.turno.envios++;
+      await this.telaTurno();
+      this.mostrarResultado(r);
+    } catch (e) {
+      $('#omsg').innerHTML = `<div class="msg erro">Não enviou: ${esc(erroMsg(e))}. Confira a internet e tente de novo — a foto continua aqui.</div>`;
+      bt.disabled = false; bt.textContent = 'Enviar guia';
+    }
+  },
+  // o motorista só vê que a guia foi enviada; divergências ficam com o escritório
+  mostrarResultado(r) {
+    $('#omsg').innerHTML = `<div class="msg ok">✔ Guia ${esc(r.guia)} (${esc(r.tipo)}) enviada.</div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  async lista() {
+    try {
+      const l = await rpc('meus_envios', { p_turno: this.turno.id });
+      $('#ocount') && ($('#ocount').textContent = l.length);
+      $('#olista').innerHTML = l.length ? l.map(e => `<div class="envio"><div style="min-width:0">
+          <div><span class="g">${esc(e.guia)}</span>${e.cliente ? ` <span style="font-weight:600">· ${esc(e.cliente)}</span>` : ''}</div>
+          <div class="muted">${dataHoraBR(e.enviado_em)} · <span class="selo t-${esc(e.tipo)}">${esc(e.tipo)}</span></div></div>
+          ${e.conferida ? '<span style="color:var(--verde);font-size:22px" title="Conferida pelo escritório">✔</span>' : ''}</div>`).join('')
+        : '<div class="muted">Nenhuma guia enviada neste turno ainda.</div>';
+    } catch (e) { $('#olista').innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`; }
+  },
+  async corrigir(envio, guia, tipo) {
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal"><h3>Corrigir guia</h3><div class="grade">
+      <label class="campo">Número da guia<input id="cguia" class="input-grande" inputmode="numeric" value="${esc(guia)}"></label>
+      <div class="tipo-grid">${['Colocação','Troca','Devolução'].map(x => `<button class="tipo ${x} ${x===tipo?'sel':''}" data-t="${x}">${x}</button>`).join('')}</div>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ccanc">Cancelar</button><button class="btn" id="cok">Salvar</button></div></div></div>`;
+    document.body.appendChild(f);
+    let t = tipo;
+    f.querySelectorAll('.tipo').forEach(b => b.onclick = () => { f.querySelectorAll('.tipo').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); t = b.dataset.t; });
+    $('#ccanc', f).onclick = () => f.remove();
+    $('#cok', f).onclick = async () => {
+      try { const r = await rpc('corrigir_meu_envio', { p_envio: envio, p_guia: $('#cguia', f).value, p_tipo: t }); f.remove(); r.envio_id = envio; this.mostrarResultado(r); this.lista(); }
+      catch (e) { toast(erroMsg(e), true); }
+    };
+  },
+  async fechar() {
+    const km = await perguntar('Fechar turno', `KM inicial: <b>${Number(this.turno.km_inicial).toLocaleString('pt-BR')}</b>. Digite o KM do painel agora.`, { campo: 'KM final', ok: 'Fechar turno' });
+    if (!km) return;
+    const local = await gps();
+    const f = async (conf) => {
+      try { await rpc('fechar_turno', { p_turno: this.turno.id, p_km: parseInt(km.replace(/\D/g,'')), p_local: local, p_confirmar_km: conf }); toast('Turno fechado'); this.carregar(); }
+      catch (e) {
+        if (String(e.message).startsWith('CONFIRMAR_KM') && !conf) { if (await perguntar('Confere o KM?', esc(erroMsg(e)), { ok: 'Está certo', cancelar: 'Corrigir' })) return f(true); }
+        else toast(erroMsg(e), true);
+      }
+    };
+    f(false);
+  }
+};
+
+// =====================================================================
+// ESCRITÓRIO
+// =====================================================================
+const Escritorio = {
+  aba: 'conf',
+  async iniciar() {
+    document.body.className = '';
+    const p = EU.perfis || [];
+    const admin = p.includes('admin');
+    $('#raiz').innerHTML = `<header class="topo"><b>JGW Guias</b><small>escritório</small><span class="esp"></span><small>${esc(EU.nome)}</small>
+      ${p.includes('operador') ? `<button onclick="localStorage.setItem('jgw_modo','operador');iniciar()">Modo motorista</button>` : ''}
+      <button onclick="sb.auth.signOut()">Sair</button></header>
+      <nav class="abas">
+        <button data-a="conf">Conferência</button><button data-a="controle">Controle de serviços</button>
+        <button data-a="cacambas">Caçambas</button><button data-a="turnos">Turnos</button>
+        <button data-a="cadastros">Cadastros</button>${admin ? '<button data-a="acessos">Acessos</button>' : ''}
+      </nav><div class="cont" id="pag"></div>`;
+    document.querySelectorAll('nav.abas button').forEach(b => b.onclick = () => this.ir(b.dataset.a));
+    this.ir(this.aba);
+  },
+  ir(a) {
+    this.aba = a;
+    document.querySelectorAll('nav.abas button').forEach(b => b.classList.toggle('ativo', b.dataset.a === a));
+    ({ conf: Conf, controle: Controle, cacambas: Cacambas, turnos: Turnos, cadastros: Cadastros, acessos: Acessos })[a].abrir();
+  }
+};
+
+// ---------------- Conferência ----------------
+const Conf = {
+  filtro: 'PENDENTE', tipo: '', busca: '', itens: [], sel: null, clientes: null, abertos: null,
+  async abrir() {
+    $('#pag').innerHTML = `<div class="conf"><div>
+        <div class="filtros" id="cfstatus"></div>
+        <div class="filtros" id="cftipo"></div>
+        <input id="cbusca" placeholder="Buscar guia, motorista ou cliente" style="width:100%;border:1px solid var(--borda);border-radius:8px;padding:9px 10px;margin-bottom:10px">
+        <div class="lista" id="clista"><div class="muted">carregando…</div></div></div>
+      <div id="cdet"><div class="cartao muted">Escolha uma guia na lista.</div></div></div>`;
+    $('#cbusca').oninput = e => { this.busca = e.target.value.toLowerCase(); this.desenharLista(); };
+    db.from('config').select('valor').eq('chave', 'custo_fixo_a_receber').single().then(({ data }) => { if (data) CUSTO_FIXO = Number(data.valor); });
+    if (!this.clientes) db.from('clientes').select('id,nome').eq('ativo', true).order('nome').limit(5000).then(({ data }) => this.clientes = data || []);
+    await this.carregar();
+  },
+  async carregar() {
+    const st = this.filtro;
+    let q = db.from('v_conferencia').select('*');
+    if (st === 'RECENTES') q = q.in('status', ['CONFIRMADA','DESCARTADA']).order('confirmado_em', { ascending: false, nullsFirst: false }).limit(300);
+    else q = q.eq('status', st).order('data').order('enviado_em', { nullsFirst: true }).limit(1000);
+    const conta = s => db.from('movimentos').select('id', { count: 'exact', head: true }).eq('status', s);
+    const [{ data, error }, c1, c2, c3] = await Promise.all([q, conta('PENDENTE'), conta('DIVERGENCIA'), conta('DUPLICADA')]);
+    if (error) { $('#clista').innerHTML = `<div class="msg erro">${esc(error.message)}</div>`; return; }
+    this.itens = data || [];
+    const n = { PENDENTE: c1.count, DIVERGENCIA: c2.count, DUPLICADA: c3.count };
+    $('#cfstatus').innerHTML = [['PENDENTE','Pendentes'],['DIVERGENCIA','Divergências'],['DUPLICADA','Duplicadas'],['RECENTES','Tratadas']]
+      .map(([k, l]) => `<button class="chip ${k === st ? 'ativo' : ''}" data-s="${k}">${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('');
+    $('#cfstatus').querySelectorAll('.chip').forEach(b => b.onclick = () => { this.filtro = b.dataset.s; this.sel = null; this.carregar(); $('#cdet').innerHTML = '<div class="cartao muted">Escolha uma guia na lista.</div>'; });
+    this.desenharLista();
+  },
+  desenharLista() {
+    const nt = {}; this.itens.forEach(x => nt[x.tipo] = (nt[x.tipo] || 0) + 1);
+    $('#cftipo').innerHTML = ['', 'Colocação', 'Troca', 'Devolução'].map(t =>
+      `<button class="chip ${t === this.tipo ? 'ativo' : ''}" data-t="${t}">${t || 'Todos'}<span class="n">${t ? (nt[t] || 0) : this.itens.length}</span></button>`).join('');
+    $('#cftipo').querySelectorAll('.chip').forEach(b => b.onclick = () => { this.tipo = b.dataset.t; this.desenharLista(); });
+    const l = this.itens.filter(x => (!this.tipo || x.tipo === this.tipo) &&
+      (!this.busca || [x.guia, x.motorista_nome, x.cliente_nome, ...(x.servicos_da_guia || []).map(s => s.cliente)].join(' ').toLowerCase().includes(this.busca)));
+    $('#clista').innerHTML = l.length ? l.map(x => `<div class="item ${this.sel === x.id ? 'sel' : ''}" data-id="${x.id}">
+        <div class="linha" style="justify-content:space-between"><span class="g">${esc(x.guia)}</span>
+        <span><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></span></div>
+        <div class="muted">${dataBR(x.data)} · ${esc(x.motorista_nome || '—')} · ${esc(x.caminhao || '')}${x.origem === 'PLANILHA' ? ' · planilha' : ''}</div>
+        ${x.motivo && x.status !== 'CONFIRMADA' ? `<div class="mot">${esc(x.motivo)}</div>` : ''}</div>`).join('')
+      : '<div class="muted">Nada aqui. 🎉</div>';
+    $('#clista').querySelectorAll('.item').forEach(d => d.onclick = () => this.abrirItem(d.dataset.id));
+  },
+  async abrirItem(id) {
+    this.sel = id; this.desenharLista();
+    const x = this.itens.find(i => i.id === id); if (!x) return;
+    const hist = (x.servicos_da_guia || []);
+    const aberto = hist.find(s => !s.data_retirada);
+    const leitura = x.leitura || {};
+    const foto = x.foto_path ? await urlFoto(x.foto_path) : null;
+    let form = '';
+    if (x.status === 'PENDENTE' && (x.tipo === 'Colocação' || x.tipo === 'Troca')) form = this.formColocacao(x, leitura);
+    else if (x.status === 'PENDENTE' && x.tipo === 'Devolução') form = this.formDevolucao(x, aberto);
+    else if (x.status === 'DIVERGENCIA' || x.status === 'DUPLICADA') form = this.formDivergencia(x);
+    else if (x.status === 'CONFIRMADA') form = `<div class="msg ok">Confirmada ${x.confirmado_em ? 'em ' + dataHoraBR(x.confirmado_em) : ''}.</div>
+        ${x.origem === 'APP' ? `<button class="btn sec" style="margin-top:10px" id="fdesfazer">Desfazer confirmação</button>` : ''}`;
+    else form = `<div class="msg info">Descartada. ${esc(x.motivo || '')}</div>`;
+
+    $('#cdet').innerHTML = `<div class="det">
+      <div class="foto">${foto ? `<img src="${foto}" id="cimg">` : `<div class="sem">${x.legado_anexo ? 'Foto do app antigo (fica no Drive):<br><small>' + esc(x.legado_anexo) + '</small>' : 'Sem foto'}</div>`}</div>
+      <div class="grade" style="align-content:start">
+        <div class="linha" style="justify-content:space-between"><div style="font-size:26px;font-weight:800">Guia ${esc(x.guia)}</div>
+          <div><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></div></div>
+        <div class="muted">${dataBR(x.data)} · ${esc(x.motorista_nome || '—')} · ${esc(x.caminhao || '')}
+          ${x.enviado_em ? ' · enviada ' + dataHoraBR(x.enviado_em) : ''}${x.local ? ` · <a target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.local)}">mapa</a>` : ''}</div>
+        ${x.observacao ? `<div class="msg info">Motorista: ${esc(x.observacao)}</div>` : ''}
+        ${x.leitura_status === 'LIDA' ? `<div class="muted">🤖 Foto lida: guia <b>${esc(leitura.numero_guia || leitura.numero_guia_incerto || '?')}</b>${leitura.cliente ? ' · ' + esc(leitura.cliente) : ''}${leitura.numero_cacamba ? ' · caçamba ' + esc(leitura.numero_cacamba) : ''}${leitura.numero_cacamba_retirada ? ' · retirada ' + esc(leitura.numero_cacamba_retirada) : ''}${leitura.valor ? ' · ' + esc(leitura.valor) : ''}${leitura.tipo_marcado ? ' · ' + esc(leitura.tipo_marcado) : ''}</div>`
+          : x.leitura_status === 'ERRO' ? `<div class="muted">🤖 Não consegui ler a foto (${esc(leitura.erro || '')}). <button class="btn sec peq" id="cler">Ler de novo</button></div>`
+          : x.foto_path ? `<div class="muted">🤖 Foto ainda não lida. <button class="btn sec peq" id="cler">Ler agora</button></div>` : ''}
+        ${hist.length ? `<div><div class="muted" style="margin-bottom:4px">Esta guia no controle</div><div class="hist">${hist.map(s =>
+          `<div><b>${esc(s.tipo_guia)}</b> ${dataBR(s.data)} · ${esc(s.cliente || '—')} · caçamba ${esc(s.cacamba ?? '—')} · ${brl((s.preco||0)-(s.desconto||0))}
+           ${s.data_retirada ? ` · <b>retirada ${dataBR(s.data_retirada)}</b> (${esc(s.guia_retirada || '')})` : ' · <b style="color:#b45309">aberta</b>'}</div>`).join('')}</div></div>` : ''}
+        <div class="cartao">${form}</div>
+      </div></div>`;
+    $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
+    $('#cler') && ($('#cler').onclick = async () => {
+      $('#cler').disabled = true; $('#cler').textContent = 'Lendo…';
+      const { data, error } = await sb.functions.invoke('jgw-ler-guia', { body: { envio_id: x.envio_id } });
+      if (error || data?.erro) toast(data?.erro || error.message, true);
+      await this.recarregarItem(id);
+    });
+    $('#fdesfazer') && ($('#fdesfazer').onclick = async () => {
+      if (!await perguntar('Desfazer confirmação', 'A guia volta para pendente e o controle é desfeito.', { perigo: true, ok: 'Desfazer' })) return;
+      try { await rpc('desfazer_confirmacao', { p_id: id }); toast('Desfeito'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
+    });
+    this.ligarForm(x, aberto);
+  },
+  async recarregarItem(id) {
+    const { data } = await db.from('v_conferencia').select('*').eq('id', id).single();
+    if (data) { const i = this.itens.findIndex(z => z.id === id); if (i >= 0) this.itens[i] = data; else this.itens.unshift(data); }
+    await this.carregar(); if (this.itens.find(z => z.id === id)) this.abrirItem(id); else $('#cdet').innerHTML = '<div class="cartao muted">Escolha uma guia na lista.</div>';
+  },
+  proxima(id) {
+    const l = this.itens.filter(x => x.id !== id && (!this.tipo || x.tipo === this.tipo));
+    this.carregar().then(() => { const p = this.itens.find(x => l.some(y => y.id === x.id)); if (p) this.abrirItem(p.id); else $('#cdet').innerHTML = '<div class="cartao muted">Tudo conferido por aqui. 🎉</div>'; });
+  },
+  formColocacao(x, leitura) {
+    const sugCli = leitura.cliente || '';
+    const res = (leitura.residuo || '').toLowerCase().includes('lixo') ? 'lixo' : 'entulho';
+    return `<div class="grade">
+      <div class="grade g2">
+        <label class="campo">Cliente<input id="fcli" list="dlcli" value="${esc(sugCli)}" placeholder="nome do cliente"><datalist id="dlcli"></datalist></label>
+        <label class="campo">Data<input id="fdata" type="date" value="${esc(x.data)}"></label></div>
+      <div class="grade g4">
+        <label class="campo">Preço<input id="fpreco" inputmode="decimal" placeholder="0,00"></label>
+        <label class="campo">Desconto<input id="fdesc" inputmode="decimal" placeholder="0,00"></label>
+        <label class="campo">Resíduo<select id="fres"><option ${res==='entulho'?'selected':''}>entulho</option><option ${res==='lixo'?'selected':''}>lixo</option></select></label>
+        <label class="campo">Caçamba colocada<input id="fcac" inputmode="numeric" value="${esc(x.cacamba_colocada ?? leitura.numero_cacamba ?? '')}"></label></div>
+      ${x.tipo === 'Troca' ? `<label class="campo">Caçamba retirada nesta troca<select id="fret"><option value="">carregando…</option></select></label>
+        <label class="linha muted"><input type="checkbox" id="fsemret"> Não houve retirada (ou o serviço antigo não está no controle)</label>` : ''}
+      <label class="campo">Observação<input id="fobs"></label>
+      <div class="totais"><span>Valor total <b id="ftot">—</b></span><span>À receber <b id="frec">—</b></span></div>
+      <div class="linha"><button class="btn" id="fconf">Confirmar ${x.tipo.toLowerCase()}</button>
+        <button class="btn sec" id="fcorr">Corrigir número/tipo</button><button class="btn sec" id="fdesc2">Descartar</button></div></div>`;
+  },
+  formDevolucao(x, aberto) {
+    return `<div class="grade">
+      ${aberto ? `<div class="msg info">Vai dar baixa no serviço aberto: <b>${esc(aberto.cliente || '—')}</b>, colocada em ${dataBR(aberto.data)}, caçamba ${esc(aberto.cacamba ?? '—')}.</div>`
+               : `<div class="msg aviso">Esta guia não tem serviço aberto no controle. Confirme a colocação primeiro, ou corrija o número.</div>`}
+      <label class="campo">Data da retirada<input id="fdata" type="date" value="${esc(x.data)}"></label>
+      <div class="linha"><button class="btn" id="fconf" ${aberto ? '' : 'disabled'}>Confirmar devolução</button>
+        <button class="btn sec" id="fcorr">Corrigir número/tipo</button><button class="btn sec" id="fdesc2">Descartar</button></div></div>`;
+  },
+  formDivergencia(x) {
+    return `<div class="grade">
+      <div class="msg aviso"><b>${x.status === 'DUPLICADA' ? 'Foto repetida' : 'Divergência'}:</b> ${esc(x.motivo || '')}</div>
+      <div class="grade g2">
+        <label class="campo">Número certo da guia<input id="dguia" class="input-grande" style="font-size:22px!important" value="${esc(x.guia)}"></label>
+        <label class="campo">Tipo certo<select id="dtipo">${['Colocação','Troca','Devolução'].map(t => `<option ${t===x.tipo?'selected':''}>${t}</option>`).join('')}</select></label></div>
+      <div class="linha"><button class="btn" id="dcorr">Salvar correção</button>
+        <button class="btn sec" id="dlib" title="Manda para pendente do jeito que está">Está certo assim</button>
+        <button class="btn sec" id="ddesc">Descartar</button></div>
+      <div class="muted">Depois de corrigir, o sistema confere de novo. Se estiver tudo certo, a guia vai para Pendentes.</div></div>`;
+  },
+  async ligarForm(x, aberto) {
+    const id = x.id;
+    const descartar = async () => {
+      const m = await perguntar('Descartar lançamento', `A guia ${esc(x.guia)} sai da conferência e não entra no controle.`, { campo: 'Motivo', ok: 'Descartar', perigo: true });
+      if (m === null) return;
+      try { await rpc('resolver_movimento', { p_id: id, p_acao: 'DESCARTAR', p_motivo: m }); toast('Descartada'); this.proxima(id); } catch (e) { toast(erroMsg(e), true); }
+    };
+    const corrigir = async (guia, tipo) => {
+      try { const r = await rpc('resolver_movimento', { p_id: id, p_acao: 'CORRIGIR', p_guia: guia, p_tipo: tipo });
+        toast(r.status === 'PENDENTE' ? 'Corrigida — foi para pendentes' : 'Ainda com divergência: ' + (r.motivo || ''), r.status !== 'PENDENTE');
+        this.recarregarItem(id);
+      } catch (e) { toast(erroMsg(e), true); }
+    };
+    $('#fdesc2') && ($('#fdesc2').onclick = descartar);
+    $('#ddesc') && ($('#ddesc').onclick = descartar);
+    $('#dcorr') && ($('#dcorr').onclick = () => corrigir($('#dguia').value, $('#dtipo').value));
+    $('#dlib') && ($('#dlib').onclick = async () => {
+      if (!await perguntar('Liberar mesmo assim?', 'A guia vai para Pendentes do jeito que está. Use só se você conferiu que está certa.', { ok: 'Liberar' })) return;
+      try { await rpc('resolver_movimento', { p_id: id, p_acao: 'LIBERAR' }); toast('Liberada'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
+    });
+    $('#fcorr') && ($('#fcorr').onclick = async () => {
+      const f = document.createElement('div'); f.className = 'modal-fundo';
+      f.innerHTML = `<div class="modal"><h3>Corrigir guia ${esc(x.guia)}</h3><div class="grade">
+        <label class="campo">Número<input id="mg" value="${esc(x.guia)}"></label>
+        <label class="campo">Tipo<select id="mt">${['Colocação','Troca','Devolução'].map(t => `<option ${t===x.tipo?'selected':''}>${t}</option>`).join('')}</select></label>
+        <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="mc">Cancelar</button><button class="btn" id="mo">Salvar</button></div></div></div>`;
+      document.body.appendChild(f);
+      $('#mc', f).onclick = () => f.remove();
+      $('#mo', f).onclick = () => { const g = $('#mg', f).value, t = $('#mt', f).value; f.remove(); corrigir(g, t); };
+    });
+
+    if ($('#fcli')) {
+      const preencher = () => { $('#dlcli').innerHTML = (this.clientes || []).map(c => `<option value="${esc(c.nome)}">`).join(''); };
+      if (this.clientes) preencher(); else setTimeout(preencher, 800);
+      const calc = () => { const p = num($('#fpreco').value), d = num($('#fdesc').value) || 0;
+        $('#ftot').textContent = p == null ? '—' : brl(p - d); $('#frec').textContent = p == null ? '—' : brl(p - d - CUSTO_FIXO); };
+      $('#fpreco').oninput = calc; $('#fdesc').oninput = calc;
+      // sugere o último preço do cliente
+      $('#fcli').onchange = async () => {
+        const nome = $('#fcli').value.trim(); if (!nome || $('#fpreco').value) return;
+        const { data } = await db.from('servicos').select('preco,desconto,residuo').ilike('cliente_nome', nome).order('data', { ascending: false }).limit(1);
+        if (data?.[0]) { $('#fpreco').value = String(data[0].preco ?? '').replace('.', ','); if (data[0].residuo) $('#fres').value = data[0].residuo; calc(); }
+      };
+    }
+    if ($('#fret')) {
+      const { data } = await db.from('servicos').select('id,guia,cliente_nome,cacamba,data').is('data_retirada', null).order('data', { ascending: false }).limit(2000);
+      const ab = data || [];
+      const ret = x.cacamba_retirada ?? (parseInt((x.leitura || {}).numero_cacamba_retirada) || null);
+      const ord = ab.sort((a, b) => (b.cacamba === ret) - (a.cacamba === ret));
+      $('#fret').innerHTML = `<option value="">— escolha a caçamba que saiu —</option>` + ord.map(s =>
+        `<option value="${s.id}" ${s.cacamba === ret && ord.filter(z => z.cacamba === ret).length === 1 ? 'selected' : ''}>Caçamba ${esc(s.cacamba ?? '?')} · guia ${esc(s.guia)} · ${esc(s.cliente_nome || '—')} · desde ${dataBR(s.data)}</option>`).join('');
+      $('#fret').onchange = () => { const s = ab.find(z => z.id === $('#fret').value); if (s && !$('#fcli').value) { $('#fcli').value = s.cliente_nome || ''; $('#fcli').onchange(); } };
+      $('#fret').onchange();
+    }
+    $('#fconf') && ($('#fconf').onclick = async () => {
+      const p = { data: $('#fdata')?.value };
+      if (x.tipo !== 'Devolução') Object.assign(p, {
+        cliente_nome: $('#fcli').value, preco: num($('#fpreco').value), desconto: num($('#fdesc').value), residuo: $('#fres').value,
+        cacamba: $('#fcac').value, observacoes: $('#fobs').value,
+        servico_retirado_id: $('#fret')?.value || null, sem_retirada: $('#fsemret')?.checked || false });
+      const enviar = async (forcar) => {
+        try { await rpc('confirmar_movimento', { p_id: id, p: { ...p, forcar_cacamba: forcar } }); toast(`Guia ${x.guia} confirmada`); this.proxima(id); }
+        catch (e) {
+          if (String(e.message).startsWith('CAÇAMBA_OCUPADA') && !forcar) {
+            if (await perguntar('Caçamba ainda aberta', esc(erroMsg(e)) + '<br><br>Confirmar mesmo assim? A guia antiga continua aberta no controle.', { ok: 'Confirmar mesmo assim' })) return enviar(true);
+          } else toast(erroMsg(e), true);
+        }
+      };
+      $('#fconf').disabled = true; await enviar(false); $('#fconf') && ($('#fconf').disabled = false);
+    });
+  }
+};
+
+// ---------------- Controle de serviços ----------------
+const Controle = {
+  filtro: { situacao: 'ABERTO', busca: '', mes: '' }, dados: [],
+  async abrir() {
+    $('#pag').innerHTML = `<div class="cartao" style="margin-bottom:12px"><div class="linha">
+        <select id="ksit"><option value="ABERTO">Abertos (caçamba na rua)</option><option value="RETIRADO">Retirados</option><option value="">Todos</option></select>
+        <input id="kmes" type="month" title="mês da colocação">
+        <input id="kbusca" placeholder="guia, cliente, caçamba" style="flex:1;min-width:200px">
+        <button class="btn sec peq" id="kcsv">Baixar CSV</button></div></div>
+      <div class="cartao" style="padding:0;overflow:auto;max-height:calc(100vh - 220px)"><table><thead><tr>
+        <th>Guia</th><th>Tipo</th><th>Data</th><th>Cliente</th><th class="num">Valor</th><th class="num">À receber</th><th>Resíduo</th><th>Caçamba</th>
+        <th>Motorista</th><th>Retirada</th><th class="num">Dias</th><th>Pago</th></tr></thead><tbody id="ktab"></tbody></table></div>
+      <div class="muted" id="kinfo" style="margin-top:8px"></div>`;
+    $('#ksit').value = this.filtro.situacao; $('#kmes').value = this.filtro.mes; $('#kbusca').value = this.filtro.busca;
+    $('#ksit').onchange = e => { this.filtro.situacao = e.target.value; this.carregar(); };
+    $('#kmes').onchange = e => { this.filtro.mes = e.target.value; this.carregar(); };
+    let tm; $('#kbusca').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { this.filtro.busca = e.target.value.trim(); this.carregar(); }, 350); };
+    $('#kcsv').onclick = () => this.csv();
+    this.carregar();
+  },
+  async carregar() {
+    let q = db.from('v_servicos').select('*').order('data', { ascending: false }).limit(1000);
+    const f = this.filtro;
+    if (f.situacao) q = q.eq('situacao', f.situacao);
+    if (f.mes) { const [a, m] = f.mes.split('-').map(Number); q = q.gte('data', `${f.mes}-01`).lt('data', m === 12 ? `${a+1}-01-01` : `${a}-${String(m+1).padStart(2,'0')}-01`); }
+    if (f.busca) {
+      const b = f.busca.replace(/[,()]/g, ' ');
+      q = /^\d+$/.test(b) ? q.or(`guia.eq.${b},cacamba.eq.${b}`) : q.ilike('cliente_nome', `%${b}%`);
+    }
+    const { data, error } = await q;
+    if (error) return $('#ktab').innerHTML = `<tr><td colspan="12">${esc(error.message)}</td></tr>`;
+    this.dados = data || [];
+    $('#ktab').innerHTML = this.dados.map(s => `<tr class="clic" data-id="${s.id}"><td><b>${esc(s.guia)}</b></td><td>${esc(s.tipo_guia)}</td><td>${dataBR(s.data)}</td>
+      <td>${esc(s.cliente_nome || '—')}</td><td class="num">${brl(s.valor_total)}</td><td class="num">${brl(s.a_receber)}</td><td>${esc(s.residuo || '')}</td>
+      <td>${esc(s.cacamba ?? '')}</td><td>${esc(s.motorista_nome || '')}</td><td>${s.data_retirada ? dataBR(s.data_retirada) : '<b style="color:#b45309">aberta</b>'}</td>
+      <td class="num">${esc(s.dias_em_uso ?? '')}</td><td>${s.pago ? '✔' : ''}</td></tr>`).join('');
+    const tot = this.dados.reduce((a, s) => a + Number(s.valor_total || 0), 0);
+    $('#kinfo').textContent = `${this.dados.length} serviço(s)${this.dados.length === 1000 ? ' (mostrando os 1000 mais recentes — use os filtros)' : ''} · valor total ${brl(tot)}`;
+    $('#ktab').querySelectorAll('tr').forEach(tr => tr.onclick = () => this.editar(tr.dataset.id));
+  },
+  editar(id) {
+    const s = this.dados.find(x => x.id === id);
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    const v = (k) => esc(s[k] ?? '');
+    f.innerHTML = `<div class="modal" style="max-width:720px"><h3>Guia ${esc(s.guia)} · ${esc(s.tipo_guia)}</h3><div class="grade">
+      <div class="grade g2"><label class="campo">Cliente<input id="e_cliente_nome" value="${v('cliente_nome')}"></label>
+        <label class="campo">Data colocação<input id="e_data" type="date" value="${v('data')}"></label></div>
+      <div class="grade g4"><label class="campo">Preço<input id="e_preco" value="${v('preco')}"></label>
+        <label class="campo">Desconto<input id="e_desconto" value="${v('desconto')}"></label>
+        <label class="campo">Resíduo<input id="e_residuo" value="${v('residuo')}"></label>
+        <label class="campo">Caçamba<input id="e_cacamba" value="${v('cacamba')}"></label></div>
+      <div class="grade g4"><label class="campo">Data retirada<input id="e_data_retirada" type="date" value="${v('data_retirada')}"></label>
+        <label class="campo">Pago<select id="e_pago"><option value="false">Não</option><option value="true" ${s.pago ? 'selected' : ''}>Sim</option></select></label>
+        <label class="campo">Status pagamento<input id="e_status_pagamento" value="${v('status_pagamento')}"></label>
+        <label class="campo">Tipo pagamento<input id="e_tipo_pagamento" value="${v('tipo_pagamento')}"></label></div>
+      <div class="grade g2"><label class="campo">Mês de acerto<input id="e_mes_acerto" value="${v('mes_acerto')}" placeholder="MM/AAAA"></label>
+        <label class="campo">Caçamba-lixo<input id="e_cacamba_lixo" value="${v('cacamba_lixo')}"></label></div>
+      <label class="campo">Observações<input id="e_observacoes" value="${v('observacoes')}"></label>
+      <div class="muted">Retirada: ${esc(s.guia_retirada || '—')} · Motorista ${esc(s.motorista_nome || '—')} · ${esc(s.caminhao || '')} · origem ${esc(s.origem)}</div>
+      <div class="linha" id="efotos"></div>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ec">Fechar</button><button class="btn" id="eo">Salvar</button></div></div></div>`;
+    document.body.appendChild(f);
+    [['foto_colocacao','Foto colocação'],['foto_devolucao','Foto devolução']].forEach(async ([k, l]) => {
+      if (!s[k]) return;
+      if (s[k].startsWith('Lançamento_Images')) { $('#efotos', f).insertAdjacentHTML('beforeend', `<span class="muted">${l}: app antigo (Drive)</span>`); return; }
+      const u = await urlFoto(s[k]); if (u) $('#efotos', f).insertAdjacentHTML('beforeend', `<a class="btn sec peq" target="_blank" href="${u}">${l}</a>`);
+    });
+    $('#ec', f).onclick = () => f.remove();
+    $('#eo', f).onclick = async () => {
+      const p = {};
+      ['cliente_nome','data','residuo','cacamba','data_retirada','status_pagamento','tipo_pagamento','mes_acerto','cacamba_lixo','observacoes'].forEach(k => {
+        const nv = $('#e_' + k, f).value; if (String(s[k] ?? '') !== nv) p[k] = nv; });
+      ['preco','desconto'].forEach(k => { const nv = num($('#e_' + k, f).value); if (Number(s[k] ?? 0) !== Number(nv ?? 0) || (s[k] == null) !== (nv == null)) p[k] = nv; });
+      if (String(s.pago) !== $('#e_pago', f).value) p.pago = $('#e_pago', f).value === 'true';
+      if (!Object.keys(p).length) return f.remove();
+      try { await rpc('salvar_servico', { p_id: id, p }); toast('Salvo'); f.remove(); this.carregar(); } catch (e) { toast(erroMsg(e), true); }
+    };
+  },
+  csv() {
+    const cols = ['guia','tipo_guia','data','mes','cliente_nome','preco','desconto','valor_total','residuo','a_receber','motorista_nome','caminhao','cacamba','data_retirada','guia_retirada','dias_em_uso','pago','status_pagamento','tipo_pagamento','mes_acerto','cacamba_lixo'];
+    const linhas = [cols.join(';')].concat(this.dados.map(s => cols.map(c => {
+      let v = s[c] ?? ''; if (typeof v === 'number') v = String(v).replace('.', ','); return `"${String(v).replace(/"/g,'""')}"`; }).join(';')));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + linhas.join('\n')], { type: 'text/csv' }));
+    a.download = `controle-jgw-${hojeISO()}.csv`; a.click();
+  }
+};
+
+// ---------------- Caçambas ----------------
+const Cacambas = {
+  async abrir() {
+    $('#pag').innerHTML = `<div class="linha" style="margin-bottom:12px"><span class="selo" style="background:#f0fdf4;color:#166534">livre</span>
+      <span class="selo" style="background:#fff7ed;color:#9a3412">na rua</span><span class="selo s-DUPLICADA">aberta em 2 guias (conferir)</span>
+      <span class="esp"></span><span class="muted" id="cresumo"></span></div><div class="cacs" id="cgrid">carregando…</div>`;
+    const { data, error } = await db.from('v_cacambas').select('*').order('numero');
+    if (error) return $('#cgrid').innerHTML = esc(error.message);
+    const hoje = new Date(hojeISO());
+    let livres = 0, rua = 0;
+    $('#cgrid').innerHTML = (data || []).filter(c => c.ativo).map(c => {
+      const ab = c.abertos || []; if (!ab.length) livres++; else rua++;
+      const cls = !ab.length ? 'livre' : ab.length > 1 ? 'duas' : 'ocupada';
+      return `<div class="cac ${cls}"><b>${c.numero}</b>${ab.length ? ab.map(s => `guia ${esc(s.guia)}<br>${esc((s.cliente || '').slice(0, 22))}<br>${Math.round((hoje - new Date(s.data)) / 864e5)} dias`).join('<hr style="border:0;border-top:1px solid #fecaca;margin:4px 0">') : 'livre'}</div>`;
+    }).join('');
+    $('#cresumo').textContent = `${rua} na rua · ${livres} livres`;
+  }
+};
+
+// ---------------- Turnos ----------------
+const Turnos = {
+  async abrir() {
+    $('#pag').innerHTML = `<div class="cartao" style="padding:0;overflow:auto"><table><thead><tr><th>Abertura</th><th>Motorista</th><th>Caminhão</th>
+      <th class="num">KM inicial</th><th>Fechamento</th><th class="num">KM final</th><th class="num">Rodou</th><th class="num">Guias</th><th>Avisos</th><th></th></tr></thead>
+      <tbody id="ttab"><tr><td colspan="10">carregando…</td></tr></tbody></table></div>`;
+    const { data, error } = await db.from('v_turnos').select('*').order('aberto_em', { ascending: false }).limit(300);
+    if (error) return $('#ttab').innerHTML = `<tr><td colspan="10">${esc(error.message)}</td></tr>`;
+    $('#ttab').innerHTML = (data || []).map(t => `<tr><td>${dataHoraBR(t.aberto_em)}</td><td>${esc(t.motorista)}</td><td>${esc(t.caminhao)}</td>
+      <td class="num">${t.km_inicial?.toLocaleString('pt-BR') ?? ''}</td><td>${t.fechado_em ? dataHoraBR(t.fechado_em) : (t.status === 'ABERTO' ? '<b style="color:#b45309">aberto</b>' : '—')}</td>
+      <td class="num">${t.km_final?.toLocaleString('pt-BR') ?? ''}</td><td class="num">${t.km_percorridos ?? ''}</td><td class="num">${t.envios}</td>
+      <td class="muted">${esc(t.aviso_km || '')}${t.status === 'HISTORICO' ? ' app antigo' : ''}</td>
+      <td>${t.status === 'ABERTO' ? `<button class="btn sec peq" data-f="${t.id}" data-km="${t.km_inicial}">Fechar</button>` : ''}</td></tr>`).join('');
+    $('#ttab').querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
+      const km = await perguntar('Fechar turno esquecido', `KM inicial ${b.dataset.km}. Informe o KM final (se não souber, repita o inicial).`, { campo: 'KM final', ok: 'Fechar' });
+      if (!km) return;
+      try { await rpc('fechar_turno_escritorio', { p_turno: b.dataset.f, p_km: parseInt(km) }); toast('Turno fechado'); this.abrir(); } catch (e) { toast(erroMsg(e), true); }
+    });
+  }
+};
+
+// ---------------- Cadastros ----------------
+const Cadastros = {
+  async abrir() {
+    const admin = (EU.perfis || []).includes('admin');
+    const [m, c, cfg] = await Promise.all([db.from('motoristas').select('*').order('nome'), db.from('caminhoes').select('*').order('codigo'), db.from('config').select('*')]);
+    $('#pag').innerHTML = `<div class="grade g2">
+      <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Motoristas</h3>${admin ? '<button class="btn peq" id="nm">+ Motorista</button>' : ''}</div>
+        <table><tbody>${(m.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-m="${x.id}"><td>${esc(x.nome)}</td><td class="muted">${esc(x.email || '')}</td><td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Caminhões</h3>${admin ? '<button class="btn peq" id="nc">+ Caminhão</button>' : ''}</div>
+        <table><tbody>${(c.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-c="${x.id}"><td><b>${esc(x.codigo)}</b></td><td>${esc(x.placa || '')}</td><td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="cartao"><h3 style="margin-top:0">Clientes</h3><input id="cbus" placeholder="buscar cliente" style="width:100%;border:1px solid var(--borda);border-radius:8px;padding:8px;margin-bottom:8px">
+        <div id="clis" style="max-height:420px;overflow:auto"></div><button class="btn peq" id="ncl" style="margin-top:8px">+ Cliente</button></div>
+      <div class="cartao"><h3 style="margin-top:0">Caçambas e regras</h3>
+        <div class="grade g2"><label class="campo">Nova caçamba nº<input id="ncac" inputmode="numeric"></label><div style="align-self:end"><button class="btn peq" id="ncacb" ${admin ? '' : 'disabled'}>Cadastrar</button></div></div>
+        ${(cfg.data || []).map(x => `<label class="campo" style="margin-top:10px">${x.chave === 'custo_fixo_a_receber' ? 'Custo fixo descontado do "À receber" (R$)' : 'Salto máximo de KM sem confirmação'}
+          <div class="linha"><input data-cfg="${x.chave}" value="${esc(x.valor)}" ${admin ? '' : 'disabled'} style="flex:1"> ${admin ? `<button class="btn sec peq" data-cfgb="${x.chave}">Salvar</button>` : ''}</div></label>`).join('')}
+      </div></div>`;
+    const editar = (tab, item, campos) => {
+      const f = document.createElement('div'); f.className = 'modal-fundo';
+      f.innerHTML = `<div class="modal"><h3>${item ? 'Editar' : 'Novo'}</h3><div class="grade">${campos.map(([k, l]) => k === 'ativo'
+        ? `<label class="campo">${l}<select id="x_${k}"><option value="true">Sim</option><option value="false" ${item && !item.ativo ? 'selected' : ''}>Não</option></select></label>`
+        : `<label class="campo">${l}<input id="x_${k}" value="${esc(item?.[k] ?? '')}"></label>`).join('')}
+        <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="xc">Cancelar</button><button class="btn" id="xo">Salvar</button></div></div></div>`;
+      document.body.appendChild(f);
+      $('#xc', f).onclick = () => f.remove();
+      $('#xo', f).onclick = async () => {
+        const p = {}; campos.forEach(([k]) => p[k] = $('#x_' + k, f).value);
+        try { await rpc('salvar_cadastro', { p_tabela: tab, p_id: item?.id ?? null, p }); toast('Salvo'); f.remove(); if (tab === 'clientes') Conf.clientes = null; this.abrir(); } catch (e) { toast(erroMsg(e), true); }
+      };
+    };
+    if (admin) {
+      $('#nm').onclick = () => editar('motoristas', null, [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]);
+      $('#nc').onclick = () => editar('caminhoes', null, [['codigo','Código (J-001)'],['placa','Placa'],['ativo','Ativo']]);
+      document.querySelectorAll('[data-m]').forEach(tr => tr.onclick = () => editar('motoristas', m.data.find(x => x.id === tr.dataset.m), [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]));
+      document.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => editar('caminhoes', c.data.find(x => x.id === tr.dataset.c), [['codigo','Código'],['placa','Placa'],['ativo','Ativo']]));
+      $('#ncacb').onclick = async () => { try { await rpc('salvar_cadastro', { p_tabela: 'cacambas', p_id: null, p: { numero: $('#ncac').value } }); toast('Caçamba cadastrada'); $('#ncac').value = ''; } catch (e) { toast(erroMsg(e), true); } };
+      document.querySelectorAll('[data-cfgb]').forEach(b => b.onclick = async () => {
+        try { await rpc('salvar_cadastro', { p_tabela: 'config', p_id: b.dataset.cfgb, p: { valor: $(`[data-cfg="${b.dataset.cfgb}"]`).value } }); toast('Salvo'); } catch (e) { toast(erroMsg(e), true); } });
+    }
+    const campCli = [['nome','Nome'],['telefone','Telefone'],['endereco','Endereço'],['observacoes','Observações'],['ativo','Ativo']];
+    $('#ncl').onclick = () => editar('clientes', null, campCli);
+    let tm; const buscar = async () => {
+      const b = $('#cbus').value.trim();
+      let q = db.from('clientes').select('*').order('nome').limit(200); if (b) q = q.ilike('nome', `%${b}%`);
+      const { data } = await q;
+      $('#clis').innerHTML = `<table><tbody>${(data || []).map(x => `<tr class="clic" data-cl="${x.id}"><td>${esc(x.nome)}</td><td class="muted">${esc(x.telefone || '')}</td></tr>`).join('')}</tbody></table>`;
+      $('#clis').querySelectorAll('[data-cl]').forEach(tr => tr.onclick = () => editar('clientes', data.find(x => x.id === tr.dataset.cl), campCli));
+    };
+    $('#cbus').oninput = () => { clearTimeout(tm); tm = setTimeout(buscar, 300); };
+    buscar();
+  }
+};
+
+// ---------------- Acessos (admin) ----------------
+const Acessos = {
+  async abrir() {
+    const [u, p, m] = await Promise.all([db.from('usuarios').select('*').order('nome'), db.from('pedidos_acesso').select('*').order('criado_em'), db.from('motoristas').select('id,nome').eq('ativo', true).order('nome')]);
+    const mot = m.data || [];
+    const nomeMot = id => mot.find(x => x.id === id)?.nome || '';
+    $('#pag').innerHTML = `<div class="grade g2">
+      <div class="cartao"><h3 style="margin-top:0">Aguardando liberação</h3>${(p.data || []).length ? `<table><tbody>${p.data.map(x => `<tr><td>${esc(x.email)}<div class="muted">${dataHoraBR(x.criado_em)}</div></td>
+        <td style="text-align:right"><button class="btn peq" data-lib="${x.id}" data-email="${esc(x.email)}">Liberar</button> <button class="btn sec peq" data-rec="${x.id}">Recusar</button></td></tr>`).join('')}</tbody></table>`
+        : '<div class="muted">Ninguém esperando. Quem criar conta no app aparece aqui.</div>'}</div>
+      <div class="cartao"><h3 style="margin-top:0">Usuários</h3><table><tbody>${(u.data || []).map(x => `<tr class="clic" data-u="${x.id}"><td><b>${esc(x.nome)}</b><div class="muted">${esc(x.email || '')}</div></td>
+        <td>${(x.perfis || []).map(pf => `<span class="selo s-PENDENTE">${esc(pf)}</span>`).join(' ')} ${x.motorista_id ? `<div class="muted">motorista: ${esc(nomeMot(x.motorista_id))}</div>` : ''}</td>
+        <td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">bloqueado</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
+    const form = (id, email, atual) => {
+      const f = document.createElement('div'); f.className = 'modal-fundo';
+      const tem = pf => (atual?.perfis || []).includes(pf);
+      f.innerHTML = `<div class="modal"><h3>${esc(email)}</h3><div class="grade">
+        <label class="campo">Nome<input id="an" value="${esc(atual?.nome || (email || '').split('@')[0])}"></label>
+        <div class="muted">Perfis</div>
+        <label class="linha"><input type="checkbox" id="pa" ${tem('admin')?'checked':''}> Admin (tudo, inclusive acessos)</label>
+        <label class="linha"><input type="checkbox" id="pe" ${tem('escritorio')?'checked':''}> Escritório (conferência e controle)</label>
+        <label class="linha"><input type="checkbox" id="po" ${tem('operador')?'checked':''}> Motorista (abre turno e manda fotos)</label>
+        <label class="campo">Motorista ligado a este login<select id="am"><option value="">—</option>${mot.map(x => `<option value="${x.id}" ${atual?.motorista_id === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>
+        <label class="linha"><input type="checkbox" id="aa" ${atual && !atual.ativo ? '' : 'checked'}> Ativo</label>
+        <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ac">Cancelar</button><button class="btn" id="ao">Salvar</button></div></div></div>`;
+      document.body.appendChild(f);
+      $('#ac', f).onclick = () => f.remove();
+      $('#ao', f).onclick = async () => {
+        const perfis = [['pa','admin'],['pe','escritorio'],['po','operador']].filter(([i]) => $('#' + i, f).checked).map(([, v]) => v);
+        try { await rpc('salvar_usuario', { p_id: id, p_nome: $('#an', f).value, p_perfis: perfis, p_ativo: $('#aa', f).checked, p_motorista_id: $('#am', f).value || null });
+          toast('Salvo'); f.remove(); this.abrir(); } catch (e) { toast(erroMsg(e), true); }
+      };
+    };
+    document.querySelectorAll('[data-lib]').forEach(b => b.onclick = () => form(b.dataset.lib, b.dataset.email, null));
+    document.querySelectorAll('[data-rec]').forEach(b => b.onclick = async () => { await rpc('recusar_acesso', { p_id: b.dataset.rec }).catch(e => toast(erroMsg(e), true)); this.abrir(); });
+    document.querySelectorAll('[data-u]').forEach(tr => tr.onclick = () => { const x = u.data.find(z => z.id === tr.dataset.u); form(x.id, x.email, x); });
+  }
+};
+
+iniciar();
+</script>
+</body>
+</html>
