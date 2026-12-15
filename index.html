@@ -273,33 +273,24 @@ sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.reload(); 
 
 function telaLogin(aviso) {
   document.body.className = '';
-  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Motorista: entre com o seu nome e a sua senha.</p>
+  $('#raiz').innerHTML = `<div class="login"><h1>JGW Guias</h1><p class="muted">Entre com o seu nome e a sua senha.</p>
     ${aviso ? `<div class="msg erro">${esc(aviso)}</div>` : ''}
     <div class="grade" style="margin-top:14px">
-      <label class="campo">Nome (ou e-mail do escritório)<input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label class="campo">Nome<input id="lemail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label class="campo">Senha<input id="lsenha" type="password" autocomplete="current-password"></label>
       <button class="btn grande" id="lentrar">Entrar</button>
-      <div class="linha" style="justify-content:space-between"><button class="btn sec peq" id="lcriar">Criar conta</button>
-      <button class="btn sec peq" id="lesqueci">Esqueci a senha</button></div>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec peq" id="lesqueci">Esqueci a senha</button></div>
       <div id="lmsg"></div></div></div>`;
   const digitado = () => $('#lemail').value.trim().toLowerCase(), email = () => digitado() && !digitado().includes('@') ? loginDoNome(digitado()) + DOMINIO_LOGIN : digitado(), senha = () => $('#lsenha').value;
   const msg = (t, c = 'erro') => $('#lmsg').innerHTML = `<div class="msg ${c}">${esc(t)}</div>`;
   $('#lentrar').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: email(), password: senha() });
-    if (error) return msg(error.message === 'Invalid login credentials' ? 'Usuário ou senha errados.' : error.message);
+    if (error) return msg(error.message === 'Invalid login credentials' ? 'Nome ou senha errados.' : error.message);
     iniciar();
   };
   $('#lsenha').onkeydown = e => { if (e.key === 'Enter') $('#lentrar').click(); };
-  $('#lcriar').onclick = async () => {
-    if (!digitado().includes('@') || senha().length < 6) return msg('Digite o e-mail e uma senha com pelo menos 6 caracteres.');
-    const { data, error } = await sb.auth.signUp({ email: email(), password: senha(), options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) return msg(error.message);
-    if (data.session) return iniciar();
-    msg('Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre aqui.', 'ok');
-  };
   $('#lesqueci').onclick = async () => {
-    if (!digitado()) return msg('Digite o e-mail primeiro.');
-    if (email().endsWith(DOMINIO_LOGIN)) return msg('Peça ao administrador para redefinir a sua senha.');
+    if (!digitado() || email().endsWith(DOMINIO_LOGIN)) return msg('Peça ao escritório para cadastrar uma senha provisória para você.', 'info');
     const { error } = await sb.auth.resetPasswordForEmail(email(), { redirectTo: location.origin + location.pathname });
     msg(error ? error.message : 'Enviamos um link para trocar a senha.', error ? 'erro' : 'ok');
   };
@@ -1170,7 +1161,7 @@ const Acessos = {
     $('#pag').innerHTML = `<div class="grade g2">
       <div class="cartao"><h3 style="margin-top:0">Aguardando liberação</h3>${(p.data || []).length ? `<table><tbody>${p.data.map(x => `<tr><td>${esc(x.email)}<div class="muted">${dataHoraBR(x.criado_em)}</div></td>
         <td style="text-align:right"><button class="btn peq" data-lib="${x.id}" data-email="${esc(x.email)}">Liberar</button> <button class="btn sec peq" data-rec="${x.id}">Recusar</button></td></tr>`).join('')}</tbody></table>`
-        : '<div class="muted">Ninguém esperando. Quem criar conta no app aparece aqui.</div>'}</div>
+        : '<div class="muted">Ninguém esperando.</div>'}</div>
       <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Usuários</h3><button class="btn peq" id="nu">+ Novo usuário</button></div><table><tbody>${(u.data || []).map(x => `<tr class="clic" data-u="${x.id}"><td><b>${esc(x.nome)}</b><div class="muted">${esc(loginCurto(x.email))}</div></td>
         <td>${(x.perfis || []).map(pf => `<span class="selo s-PENDENTE">${esc(pf)}</span>`).join(' ')} ${x.motorista_id ? `<div class="muted">motorista: ${esc(nomeMot(x.motorista_id))}</div>` : ''}</td>
         <td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">bloqueado</span>'}</td></tr>`).join('')}</tbody></table></div></div>`;
@@ -1180,7 +1171,7 @@ const Acessos = {
       const novo = !id, interno = !!atual && String(atual.email || '').endsWith(DOMINIO_LOGIN);
       f.innerHTML = `<div class="modal"><h3>${novo ? 'Novo usuário' : esc(loginCurto(email))}</h3><div class="grade">
         <label class="campo">Nome<input id="an" value="${esc(atual?.nome || (email || '').split('@')[0])}"></label>
-        ${novo ? `<label class="campo">Usuário ou e-mail<input id="al" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="motorista: o nome (ex.: jetter) · escritório: nome ou e-mail"></label>` : ''}
+        ${novo ? `<label class="campo">Login (sai do nome; pode ajustar)<input id="al" autocomplete="off" autocapitalize="none" spellcheck="false"></label>` : `<div class="muted">Entra no app como <b>${esc(loginCurto(email))}</b></div>`}
         ${novo || interno ? `<label class="campo">${novo ? 'Senha provisória (mínimo 6)' : 'Nova senha provisória (em branco mantém a atual)'}<input id="as" autocomplete="new-password"></label>
         <div class="muted">No próximo acesso o app pede para a pessoa criar a própria senha.</div>` : ''}
         <div class="muted">Perfis</div>
@@ -1191,6 +1182,8 @@ const Acessos = {
         ${novo ? '' : `<label class="linha"><input type="checkbox" id="aa" ${atual && !atual.ativo ? '' : 'checked'}> Ativo</label>`}
         <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="ac">Cancelar</button><button class="btn" id="ao">Salvar</button></div></div></div>`;
       document.body.appendChild(f);
+      if ($('#al', f)) { let mexeu = false; $('#al', f).oninput = () => mexeu = true;
+        const sinc = () => { if (!mexeu) $('#al', f).value = loginDoNome($('#an', f).value); }; $('#an', f).addEventListener('input', sinc); sinc(); }
       $('#am', f).onchange = () => { const mm = mot.find(x => x.id === $('#am', f).value); if (mm && $('#al', f) && !$('#al', f).value) { $('#al', f).value = loginDoNome(mm.nome); if (!$('#an', f).value) $('#an', f).value = mm.nome; $('#po', f).checked = true; } };
       $('#ac', f).onclick = () => f.remove();
       $('#ao', f).onclick = async () => {
