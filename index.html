@@ -24,10 +24,19 @@ header.topo b{font-size:17px;letter-spacing:.3px}
 header.topo .esp{flex:1}
 header.topo small{opacity:.85}
 header.topo button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:5px 10px}
-nav.abas{display:flex;gap:4px;padding:8px 12px 0;background:#fff;border-bottom:1px solid var(--borda);overflow-x:auto;position:sticky;top:48px;z-index:15}
-nav.abas button{border:0;background:transparent;padding:10px 14px;border-bottom:3px solid transparent;color:var(--cinza);font-weight:600;white-space:nowrap}
-nav.abas button.ativo{color:var(--verde2);border-bottom-color:var(--verde)}
-.cont{padding:16px;max-width:1400px;margin:0 auto}
+/* menu lateral do escritório */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 48px)}
+nav.lado{background:#fff;border-right:1px solid var(--borda);padding:12px 8px;display:flex;flex-direction:column;gap:2px;position:sticky;top:48px;height:calc(100vh - 48px);overflow:auto}
+nav.lado button{border:0;background:transparent;padding:10px 12px;border-radius:10px;color:#334155;font-weight:600;text-align:left;display:flex;align-items:center;gap:10px;white-space:nowrap}
+nav.lado button:hover{background:#f1f5f9}
+nav.lado button.ativo{background:var(--verde-claro);color:var(--verde2)}
+nav.lado button .ic{width:20px;text-align:center}
+nav.lado button .bdg{margin-left:auto;background:var(--amarelo-claro);color:var(--amarelo);border-radius:999px;padding:1px 8px;font-size:12px}
+.cont{padding:16px;max-width:1400px;width:100%;margin:0 auto;min-width:0}
+/* abas internas (cadastros) */
+.subabas{display:flex;gap:4px;border-bottom:1px solid var(--borda);margin-bottom:14px;overflow-x:auto}
+.subabas button{border:0;background:transparent;padding:10px 14px;border-bottom:3px solid transparent;color:var(--cinza);font-weight:600;white-space:nowrap}
+.subabas button.ativo{color:var(--verde2);border-bottom-color:var(--verde)}
 .cartao{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
 .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--verde);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
@@ -87,6 +96,24 @@ tr.clic:hover{background:#f1f5f9;cursor:pointer}
 .hist{font-size:13px;border:1px solid var(--borda);border-radius:10px;overflow:hidden}
 .hist div{padding:6px 10px;border-bottom:1px solid var(--borda)}
 .hist div:last-child{border-bottom:0}
+.item.feito{opacity:.6}
+.fotos{position:sticky;top:64px;display:flex;flex-direction:column;gap:10px}
+.fotos .foto{position:static}
+.foto2{background:#0f172a;border-radius:12px;overflow:hidden;border:3px solid #fca5a5}
+.foto2 .leg{background:#fee2e2;color:#7f1d1d;font-size:12px;font-weight:600;padding:6px 10px}
+.foto2 img{display:block;max-width:100%;max-height:45vh;margin:0 auto;cursor:zoom-in;transition:transform .2s}
+.foto2 img.zoom{transform:scale(1.9);cursor:zoom-out}
+.foto2 .sem{color:#cbd5e1;padding:20px;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;margin:2px 0}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mcard{background:#fff;border:1px solid var(--borda);border-left:5px solid var(--amarelo);border-radius:12px;padding:12px 14px;cursor:pointer}
+.mcard:hover{border-color:#94a3b8;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.mcard.ok{border-left-color:var(--verde);opacity:.75}
+.mcard .nome{font-size:18px;font-weight:800}
+.mcard .big{font-size:28px;font-weight:800;line-height:1;color:var(--amarelo)}
+.mcard.ok .big{color:var(--verde)}
 .totais{display:flex;gap:16px;background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:14px}
 .totais b{font-size:16px}
 
@@ -121,15 +148,27 @@ body.op{background:#f1f5f9}
 .cac.livre{background:#f0fdf4;border-color:#bbf7d0}
 .cac.ocupada{background:#fff7ed;border-color:#fed7aa}
 .cac.duas{background:var(--vermelho-claro);border-color:#fecaca}
+.cac{cursor:pointer}.cac:hover{box-shadow:0 2px 8px rgba(15,23,42,.12)}.cac.sel{outline:2px solid var(--verde)}
+.gl{border:1px solid var(--borda);border-radius:10px;margin-bottom:6px;background:#fff}
+.gl.fin{opacity:.7}
+.glc{display:flex;gap:8px;align-items:center;padding:10px 12px;cursor:pointer;flex-wrap:wrap}
+.glc .seta{transition:transform .15s;color:var(--cinza)}
+.gl.aberta .seta{transform:rotate(90deg)}
+.gld{padding:0 12px 10px 30px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 
 .login{max-width:380px;margin:10vh auto;padding:0 16px}
 .login h1{color:var(--verde2);margin:0 0 4px}
 @media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  nav.lado{flex-direction:row;height:auto;position:sticky;top:48px;z-index:15;border-right:0;border-bottom:1px solid var(--borda);overflow-x:auto;padding:6px}
+  nav.lado button .bdg{margin-left:4px}
   .conf{grid-template-columns:1fr}
+  .fotos{position:static}
   .det{grid-template-columns:1fr}
   .foto{position:static}
   .lista{max-height:none}
   .g3,.g4{grid-template-columns:1fr 1fr}
+  .kpis{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -481,63 +520,138 @@ const Escritorio = {
     $('#raiz').innerHTML = `<header class="topo"><b>JGW Guias</b><small>escritório</small><span class="esp"></span><small>${esc(EU.nome)}</small>
       ${p.includes('operador') ? `<button onclick="localStorage.setItem('jgw_modo','operador');iniciar()">Modo motorista</button>` : ''}
       <button onclick="sb.auth.signOut()">Sair</button></header>
-      <nav class="abas">
-        <button data-a="conf">Conferência</button><button data-a="controle">Controle de serviços</button>
-        <button data-a="cacambas">Caçambas</button><button data-a="turnos">Turnos</button>
-        <button data-a="cadastros">Cadastros</button>${admin ? '<button data-a="acessos">Acessos</button>' : ''}
-      </nav><div class="cont" id="pag"></div>`;
-    document.querySelectorAll('nav.abas button').forEach(b => b.onclick = () => this.ir(b.dataset.a));
+      <div class="app"><nav class="lado">
+        <button data-a="conf"><span class="ic">✅</span>Conferência<span class="bdg oculto" id="bdgconf"></span></button>
+        <button data-a="controle"><span class="ic">📋</span>Controle de serviços</button>
+        <button data-a="cacambas"><span class="ic">🚛</span>Caçambas</button>
+        <button data-a="turnos"><span class="ic">⏱️</span>Controle de turnos</button>
+        <button data-a="cadastros"><span class="ic">🗂️</span>Cadastros</button>
+        ${admin ? '<button data-a="acessos"><span class="ic">🔑</span>Acessos</button>' : ''}
+      </nav><div class="cont" id="pag"></div></div>`;
+    document.querySelectorAll('nav.lado button').forEach(b => b.onclick = () => this.ir(b.dataset.a));
     this.ir(this.aba);
   },
   ir(a) {
     this.aba = a;
-    document.querySelectorAll('nav.abas button').forEach(b => b.classList.toggle('ativo', b.dataset.a === a));
+    document.querySelectorAll('nav.lado button').forEach(b => b.classList.toggle('ativo', b.dataset.a === a));
+    window.scrollTo(0, 0);
+    if (a === 'conf') Conf.modo = 'dias';
     ({ conf: Conf, controle: Controle, cacambas: Cacambas, turnos: Turnos, cadastros: Cadastros, acessos: Acessos })[a].abrir();
+    this.contarConf();
+  },
+  // número de lançamentos a tratar no menu
+  async contarConf() {
+    const { count } = await db.from('movimentos').select('id', { count: 'exact', head: true }).in('status', ['PENDENTE', 'DIVERGENCIA']);
+    const b = $('#bdgconf'); if (!b) return;
+    b.textContent = count || ''; b.classList.toggle('oculto', !count);
   }
 };
 
 // ---------------- Conferência ----------------
+const SEM_MOTORISTA = 'Sem motorista';
+const diaSemana = d => ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(d + 'T12:00:00').getDay()];
+const tituloDia = d => { const h = hojeISO(), o = new Date(Date.now() - 864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  return d === h ? 'Hoje' : d === o ? 'Ontem' : `${dataBR(d)} · ${diaSemana(d)}`; };
+const ehRepetida = x => x.status === 'DIVERGENCIA' && /Lançada 2 vezes/.test(x.motivo || '');
+
 const Conf = {
-  filtro: 'PENDENTE', tipo: '', busca: '', itens: [], sel: null, clientes: null, abertos: null,
+  modo: 'dias', soAbertos: true, dia: null, filtro: 'TODOS', tipo: '', itens: [], extra: {}, sel: null, clientes: null,
   async abrir() {
-    $('#pag').innerHTML = `<div class="conf"><div>
-        <div class="filtros" id="cfstatus"></div>
-        <div class="filtros" id="cftipo"></div>
-        <input id="cbusca" placeholder="Buscar guia, motorista ou cliente" style="width:100%;border:1px solid var(--borda);border-radius:8px;padding:9px 10px;margin-bottom:10px">
-        <div class="lista" id="clista"><div class="muted">carregando…</div></div></div>
-      <div id="cdet"><div class="cartao muted">Escolha uma guia na lista.</div></div></div>`;
-    $('#cbusca').oninput = e => { this.busca = e.target.value.toLowerCase(); this.desenharLista(); };
     db.from('config').select('valor').eq('chave', 'custo_fixo_a_receber').single().then(({ data }) => { if (data) CUSTO_FIXO = Number(data.valor); });
     if (!this.clientes) db.from('clientes').select('id,nome').eq('ativo', true).order('nome').limit(5000).then(({ data }) => this.clientes = data || []);
+    if (this.modo === 'dia' && this.dia) return this.abrirDia(this.dia.motorista, this.dia.data);
+    return this.telaDias();
+  },
+
+  // ---------- 1ª tela: cards motorista × dia ----------
+  async telaDias() {
+    this.modo = 'dias'; this.sel = null;
+    $('#pag').innerHTML = `<div class="linha" style="justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0">Conferência</h2>
+        <div class="filtros" style="margin:0"><button class="chip ${this.soAbertos ? 'ativo' : ''}" data-o="1">A tratar</button>
+          <button class="chip ${this.soAbertos ? '' : 'ativo'}" data-o="0">Todos (60 dias)</button></div></div>
+      <div id="cdias"><div class="muted">carregando…</div></div>`;
+    $('#pag').querySelectorAll('[data-o]').forEach(b => b.onclick = () => { this.soAbertos = b.dataset.o === '1'; this.telaDias(); });
+    let dias;
+    try { dias = await rpc('conferencia_dias', { p_so_abertos: this.soAbertos }); }
+    catch (e) { $('#cdias').innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`; return; }
+    if (!dias.length) { $('#cdias').innerHTML = '<div class="cartao muted">Nada para conferir. 🎉</div>'; return; }
+    const porDia = {}; dias.forEach(d => (porDia[d.data] = porDia[d.data] || []).push(d));
+    $('#cdias').innerHTML = Object.keys(porDia).sort().reverse().map(d => {
+      const l = porDia[d], abertos = l.reduce((a, x) => a + x.pendentes + x.divergencias, 0);
+      return `<div style="margin-bottom:18px"><div class="linha" style="margin-bottom:8px"><b style="font-size:16px">${tituloDia(d)}</b>
+          ${tituloDia(d).startsWith('Hoje') || tituloDia(d).startsWith('Ontem') ? `<span class="muted">${dataBR(d)}</span>` : ''}
+          <span class="muted">· ${abertos} a tratar</span></div>
+        <div class="mcards">${l.map(x => {
+          const ab = x.pendentes + x.divergencias;
+          return `<div class="mcard ${ab ? '' : 'ok'}" data-m="${esc(x.motorista)}" data-d="${x.data}">
+            <div class="linha" style="justify-content:space-between;align-items:flex-start"><div><div class="nome">${esc(x.motorista)}</div>
+              <div class="muted">${esc(x.caminhao || '')} · ${x.total} lançamento(s)</div></div>
+              <div style="text-align:right"><div class="big">${ab || '✔'}</div><div class="muted">${ab ? 'a tratar' : 'conferido'}</div></div></div>
+            <div class="linha" style="margin-top:8px;gap:4px">
+              ${x.pendentes ? `<span class="selo s-PENDENTE">${x.pendentes} pendente(s)</span>` : ''}
+              ${x.divergencias - x.repetidas > 0 ? `<span class="selo s-DIVERGENCIA">${x.divergencias - x.repetidas} divergência(s)</span>` : ''}
+              ${x.repetidas ? `<span class="selo s-DUPLICADA">${x.repetidas} lançada(s) 2x</span>` : ''}
+              ${x.confirmadas ? `<span class="selo s-CONFIRMADA">${x.confirmadas} confirmada(s)</span>` : ''}</div></div>`; }).join('')}</div></div>`;
+    }).join('');
+    $('#cdias').querySelectorAll('.mcard').forEach(c => c.onclick = () => this.abrirDia(c.dataset.m, c.dataset.d));
+  },
+
+  // ---------- 2ª tela: tudo o que o motorista lançou no dia ----------
+  async abrirDia(motorista, data) {
+    this.modo = 'dia';
+    if (!this.dia || this.dia.motorista !== motorista || this.dia.data !== data) { this.sel = null; this.filtro = 'TODOS'; this.tipo = ''; }
+    this.dia = { motorista, data };
+    $('#pag').innerHTML = `<div class="linha" style="margin-bottom:12px">
+        <button class="btn sec peq" id="cvoltar">← Motoristas</button>
+        <h2 style="margin:0">${esc(motorista)} <span class="muted" style="font-size:16px;font-weight:600">· ${tituloDia(data)}${tituloDia(data).includes('·') ? '' : ' · ' + dataBR(data)}</span></h2>
+        <span class="esp" style="flex:1"></span><span class="muted" id="cresumo"></span></div>
+      <div class="conf"><div>
+        <div class="filtros" id="cfstatus"></div>
+        <div class="filtros" id="cftipo"></div>
+        <div class="lista" id="clista"><div class="muted">carregando…</div></div></div>
+      <div id="cdet"><div class="cartao muted">Escolha uma guia na lista.</div></div></div>`;
+    $('#cvoltar').onclick = () => this.telaDias();
     await this.carregar();
+    const prim = this.sel && this.itens.find(x => x.id === this.sel) ? this.sel : this.itens.find(x => ['PENDENTE','DIVERGENCIA'].includes(x.status))?.id;
+    if (prim) this.abrirItem(prim);
   },
   async carregar() {
-    const st = this.filtro;
-    let q = db.from('v_conferencia').select('*');
-    if (st === 'RECENTES') q = q.in('status', ['CONFIRMADA','DESCARTADA']).order('confirmado_em', { ascending: false, nullsFirst: false }).limit(300);
-    else q = q.eq('status', st).order('data').order('enviado_em', { nullsFirst: true }).limit(1000);
-    const conta = s => db.from('movimentos').select('id', { count: 'exact', head: true }).eq('status', s);
-    const [{ data, error }, c1, c2, c3] = await Promise.all([q, conta('PENDENTE'), conta('DIVERGENCIA'), conta('DUPLICADA')]);
+    const { motorista, data } = this.dia;
+    let q = db.from('v_conferencia').select('*').eq('data', data).order('enviado_em', { nullsFirst: false }).order('criado_em').limit(500);
+    q = motorista === SEM_MOTORISTA ? q.is('motorista_nome', null) : q.eq('motorista_nome', motorista);
+    const [{ data: itens, error }, extra] = await Promise.all([q, rpc('conferencia_dia', { p_motorista: motorista, p_data: data }).catch(() => [])]);
     if (error) { $('#clista').innerHTML = `<div class="msg erro">${esc(error.message)}</div>`; return; }
-    this.itens = data || [];
-    const n = { PENDENTE: c1.count, DIVERGENCIA: c2.count, DUPLICADA: c3.count };
-    $('#cfstatus').innerHTML = [['PENDENTE','Pendentes'],['DIVERGENCIA','Divergências'],['DUPLICADA','Duplicadas'],['RECENTES','Tratadas']]
-      .map(([k, l]) => `<button class="chip ${k === st ? 'ativo' : ''}" data-s="${k}">${l}${n[k] ? `<span class="n">${n[k]}</span>` : ''}</button>`).join('');
-    $('#cfstatus').querySelectorAll('.chip').forEach(b => b.onclick = () => { this.filtro = b.dataset.s; this.sel = null; this.carregar(); $('#cdet').innerHTML = '<div class="cartao muted">Escolha uma guia na lista.</div>'; });
+    this.itens = itens || [];
+    this.extra = {}; (extra || []).forEach(x => this.extra[x.id] = x);
+    const n = s => this.itens.filter(x => s.includes(x.status)).length;
+    $('#cresumo').textContent = `${this.itens.length} lançamento(s) · ${n(['PENDENTE','DIVERGENCIA'])} a tratar`;
+    $('#cfstatus').innerHTML = [['TODOS','Todos', this.itens.length],['ABERTOS','A tratar', n(['PENDENTE','DIVERGENCIA'])],
+        ['PENDENTE','Pendentes', n(['PENDENTE'])],['DIVERGENCIA','Divergências', n(['DIVERGENCIA'])],['TRATADAS','Tratadas', n(['CONFIRMADA','DUPLICADA','DESCARTADA'])]]
+      .map(([k, l, c]) => `<button class="chip ${k === this.filtro ? 'ativo' : ''}" data-s="${k}">${l}<span class="n">${c}</span></button>`).join('');
+    $('#cfstatus').querySelectorAll('.chip').forEach(b => b.onclick = () => { this.filtro = b.dataset.s; this.desenharLista(); });
     this.desenharLista();
+    Escritorio.contarConf();
+  },
+  filtrados() {
+    const f = this.filtro;
+    return this.itens.filter(x => (!this.tipo || x.tipo === this.tipo) && (f === 'TODOS' ||
+      (f === 'ABERTOS' && ['PENDENTE','DIVERGENCIA'].includes(x.status)) ||
+      (f === 'TRATADAS' && ['CONFIRMADA','DUPLICADA','DESCARTADA'].includes(x.status)) || x.status === f));
   },
   desenharLista() {
+    $('#cfstatus').querySelectorAll('.chip').forEach(b => b.classList.toggle('ativo', b.dataset.s === this.filtro));
     const nt = {}; this.itens.forEach(x => nt[x.tipo] = (nt[x.tipo] || 0) + 1);
     $('#cftipo').innerHTML = ['', 'Colocação', 'Troca', 'Devolução'].map(t =>
-      `<button class="chip ${t === this.tipo ? 'ativo' : ''}" data-t="${t}">${t || 'Todos'}<span class="n">${t ? (nt[t] || 0) : this.itens.length}</span></button>`).join('');
+      `<button class="chip ${t === this.tipo ? 'ativo' : ''}" data-t="${t}">${t || 'Todos os tipos'}<span class="n">${t ? (nt[t] || 0) : this.itens.length}</span></button>`).join('');
     $('#cftipo').querySelectorAll('.chip').forEach(b => b.onclick = () => { this.tipo = b.dataset.t; this.desenharLista(); });
-    const l = this.itens.filter(x => (!this.tipo || x.tipo === this.tipo) &&
-      (!this.busca || [x.guia, x.motorista_nome, x.cliente_nome, ...(x.servicos_da_guia || []).map(s => s.cliente)].join(' ').toLowerCase().includes(this.busca)));
-    $('#clista').innerHTML = l.length ? l.map(x => `<div class="item ${this.sel === x.id ? 'sel' : ''}" data-id="${x.id}">
-        <div class="linha" style="justify-content:space-between"><span class="g">${esc(x.guia)}</span>
-        <span><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></span></div>
-        <div class="muted">${dataBR(x.data)} · ${esc(x.motorista_nome || '—')} · ${esc(x.caminhao || '')}${x.origem === 'PLANILHA' ? ' · planilha' : ''}</div>
-        ${x.motivo && x.status !== 'CONFIRMADA' ? `<div class="mot">${esc(x.motivo)}</div>` : ''}</div>`).join('')
+    const l = this.filtrados();
+    $('#clista').innerHTML = l.length ? l.map(x => `<div class="item ${this.sel === x.id ? 'sel' : ''} ${['PENDENTE','DIVERGENCIA'].includes(x.status) ? '' : 'feito'}" data-id="${x.id}">
+        <div class="linha" style="justify-content:space-between"><span><span class="g">${esc(x.guia)}</span>
+          <span class="muted" style="margin-left:6px">${x.enviado_em ? new Date(x.enviado_em).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : ''}</span></span>
+        <span>${ehRepetida(x) ? '<span class="selo s-DUPLICADA">2x</span> ' : ''}<span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></span></div>
+        ${x.cliente_nome || (x.servicos_da_guia || []).length ? `<div class="muted">${esc(x.cliente_nome || (x.servicos_da_guia || []).slice(-1)[0]?.cliente || '')}</div>` : ''}
+        ${x.motivo && !['CONFIRMADA'].includes(x.status) ? `<div class="mot">${esc(x.motivo)}</div>` : ''}</div>`).join('')
       : '<div class="muted">Nada aqui. 🎉</div>';
     $('#clista').querySelectorAll('.item').forEach(d => d.onclick = () => this.abrirItem(d.dataset.id));
   },
@@ -551,13 +665,25 @@ const Conf = {
     let form = '';
     if (x.status === 'PENDENTE' && (x.tipo === 'Colocação' || x.tipo === 'Troca')) form = this.formColocacao(x, leitura);
     else if (x.status === 'PENDENTE' && x.tipo === 'Devolução') form = this.formDevolucao(x, aberto);
-    else if (x.status === 'DIVERGENCIA' || x.status === 'DUPLICADA') form = this.formDivergencia(x);
+    else if (x.status === 'DIVERGENCIA') form = this.formDivergencia(x);
+    else if (x.status === 'DUPLICADA') form = `<div class="msg info"><b>Duplicada.</b> ${esc(x.motivo || '')}</div>
+        <button class="btn sec" style="margin-top:10px" id="fvoltar">Não era repetida: voltar para a conferência</button>`;
     else if (x.status === 'CONFIRMADA') form = `<div class="msg ok">Confirmada ${x.confirmado_em ? 'em ' + dataHoraBR(x.confirmado_em) : ''}.</div>
         ${x.origem === 'APP' ? `<button class="btn sec" style="margin-top:10px" id="fdesfazer">Desfazer confirmação</button>` : ''}`;
     else form = `<div class="msg info">Descartada. ${esc(x.motivo || '')}</div>`;
 
+    // outros lançamentos da mesma guia (para o gestor ver que o motorista lançou 2 vezes)
+    const outros = (this.extra[id]?.outros_lancamentos || []);
+    const mesmoTipo = outros.filter(o => (o.tipo === 'Devolução') === (x.tipo === 'Devolução') && !['DESCARTADA','DUPLICADA'].includes(o.status));
+    const primeiro = ehRepetida(x) ? (mesmoTipo.find(o => o.status === 'CONFIRMADA') || mesmoTipo[0]) : null;
+    const foto2 = primeiro?.foto_path ? await urlFoto(primeiro.foto_path) : null;
+    if (this.sel !== id) return; // trocou de guia enquanto carregava
     $('#cdet').innerHTML = `<div class="det">
-      <div class="foto">${foto ? `<img src="${foto}" id="cimg">` : `<div class="sem">${x.legado_anexo ? 'Foto do app antigo (fica no Drive):<br><small>' + esc(x.legado_anexo) + '</small>' : 'Sem foto'}</div>`}</div>
+      <div class="fotos">
+        <div class="foto">${foto ? `<img src="${foto}" id="cimg">` : `<div class="sem">Sem foto</div>`}</div>
+        ${primeiro ? `<div class="foto2"><div class="leg">⚠ Outro lançamento da mesma guia: ${esc(primeiro.tipo)} · ${primeiro.enviado_em ? dataHoraBR(primeiro.enviado_em) : dataBR(primeiro.data)} · ${esc(primeiro.motorista || '—')} · ${STATUS_NOME[primeiro.status]}</div>
+          ${foto2 ? `<img src="${foto2}" class="zoomavel">` : '<div class="sem">Sem foto</div>'}</div>` : ''}
+      </div>
       <div class="grade" style="align-content:start">
         <div class="linha" style="justify-content:space-between"><div style="font-size:26px;font-weight:800">Guia ${esc(x.guia)}</div>
           <div><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></div></div>
@@ -570,9 +696,24 @@ const Conf = {
         ${hist.length ? `<div><div class="muted" style="margin-bottom:4px">Esta guia no controle</div><div class="hist">${hist.map(s =>
           `<div><b>${esc(s.tipo_guia)}</b> ${dataBR(s.data)} · ${esc(s.cliente || '—')} · caçamba ${esc(s.cacamba ?? '—')} · ${brl((s.preco||0)-(s.desconto||0))}
            ${s.data_retirada ? ` · <b>retirada ${dataBR(s.data_retirada)}</b> (${esc(s.guia_retirada || '')})` : ' · <b style="color:#b45309">aberta</b>'}</div>`).join('')}</div></div>` : ''}
+        ${outros.length ? `<div><div class="muted" style="margin-bottom:4px">Lançamentos desta guia</div><div class="hist">${outros.map(o =>
+          `<div class="linha" style="justify-content:space-between"><span><span class="selo t-${esc(o.tipo)}">${esc(o.tipo)}</span>
+             ${o.enviado_em ? dataHoraBR(o.enviado_em) : dataBR(o.data)} · ${esc(o.motorista || '—')} <span class="selo s-${o.status}">${STATUS_NOME[o.status]}</span>
+             ${o.mesmo_motorista_dia ? '<span class="selo s-DUPLICADA">mesmo motorista e dia</span>' : ''}${o.mesma_foto ? ' <span class="selo s-DUPLICADA">mesma foto</span>' : ''}</span>
+             ${o.foto_path ? `<button class="btn sec peq" data-vf="${esc(o.foto_path)}">ver foto</button>` : ''}</div>`).join('')}</div></div>` : ''}
         <div class="cartao">${form}</div>
       </div></div>`;
     $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
+    $('#cdet').querySelectorAll('.zoomavel').forEach(i => i.onclick = () => i.classList.toggle('zoom'));
+    $('#cdet').querySelectorAll('[data-vf]').forEach(b => b.onclick = async () => {
+      const u = await urlFoto(b.dataset.vf); if (!u) return toast('Foto não encontrada', true);
+      const f = document.createElement('div'); f.className = 'modal-fundo';
+      f.innerHTML = `<img src="${u}" style="max-width:95vw;max-height:92vh;border-radius:12px">`; f.onclick = () => f.remove(); document.body.appendChild(f);
+    });
+    $('#fvoltar') && ($('#fvoltar').onclick = async () => {
+      try { const r = await rpc('resolver_movimento', { p_id: id, p_acao: 'CORRIGIR', p_guia: x.guia, p_tipo: x.tipo });
+        toast('Voltou para a conferência: ' + STATUS_NOME[r.status]); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
+    });
     $('#cler') && ($('#cler').onclick = async () => {
       $('#cler').disabled = true; $('#cler').textContent = 'Lendo…';
       const { data, error } = await sb.functions.invoke('jgw-ler-guia', { body: { envio_id: x.envio_id } });
@@ -590,9 +731,18 @@ const Conf = {
     if (data) { const i = this.itens.findIndex(z => z.id === id); if (i >= 0) this.itens[i] = data; else this.itens.unshift(data); }
     await this.carregar(); if (this.itens.find(z => z.id === id)) this.abrirItem(id); else $('#cdet').innerHTML = '<div class="cartao muted">Escolha uma guia na lista.</div>';
   },
+  // depois de tratar, vai para o próximo lançamento em aberto do mesmo dia
   proxima(id) {
-    const l = this.itens.filter(x => x.id !== id && (!this.tipo || x.tipo === this.tipo));
-    this.carregar().then(() => { const p = this.itens.find(x => l.some(y => y.id === x.id)); if (p) this.abrirItem(p.id); else $('#cdet').innerHTML = '<div class="cartao muted">Tudo conferido por aqui. 🎉</div>'; });
+    const ordem = this.itens.map(x => x.id), pos = ordem.indexOf(id);
+    this.carregar().then(() => {
+      const abertos = this.filtrados().filter(x => x.id !== id && ['PENDENTE','DIVERGENCIA'].includes(x.status));
+      const p = abertos.find(x => ordem.indexOf(x.id) > pos) || abertos[0];
+      if (p) return this.abrirItem(p.id);
+      this.sel = null; this.desenharLista();
+      $('#cdet').innerHTML = `<div class="cartao"><div style="font-size:18px;font-weight:700;margin-bottom:8px">Dia de ${esc(this.dia.motorista)} conferido. 🎉</div>
+        <button class="btn" id="cvolt2">Voltar para os motoristas</button></div>`;
+      $('#cvolt2').onclick = () => this.telaDias();
+    });
   },
   formColocacao(x, leitura) {
     const sugCli = leitura.cliente || '';
@@ -622,8 +772,13 @@ const Conf = {
         <button class="btn sec" id="fcorr">Corrigir número/tipo</button><button class="btn sec" id="fdesc2">Descartar</button></div></div>`;
   },
   formDivergencia(x) {
+    const r = ehRepetida(x);
     return `<div class="grade">
-      <div class="msg aviso"><b>${x.status === 'DUPLICADA' ? 'Foto repetida' : 'Divergência'}:</b> ${esc(x.motivo || '')}</div>
+      <div class="msg ${r ? 'erro' : 'aviso'}">${r ? '' : '<b>Divergência:</b> '}${esc(x.motivo || '')}</div>
+      ${r ? `<div class="muted">Compare as duas fotos ao lado. Se for a mesma guia, marque como duplicada: ela sai da conferência e não mexe no controle.</div>
+        <div class="linha"><button class="btn perigo" id="ddup">Marcar como duplicada</button>
+          <button class="btn sec" id="dlib2">Não é repetida (liberar)</button></div>
+        <div class="muted" style="margin-top:6px">Ou corrija o número/tipo, se o motorista digitou errado:</div>` : ''}
       <div class="grade g2">
         <label class="campo">Número certo da guia<input id="dguia" class="input-grande" style="font-size:22px!important" value="${esc(x.guia)}"></label>
         <label class="campo">Tipo certo<select id="dtipo">${['Colocação','Troca','Devolução'].map(t => `<option ${t===x.tipo?'selected':''}>${t}</option>`).join('')}</select></label></div>
@@ -648,6 +803,11 @@ const Conf = {
     $('#fdesc2') && ($('#fdesc2').onclick = descartar);
     $('#ddesc') && ($('#ddesc').onclick = descartar);
     $('#dcorr') && ($('#dcorr').onclick = () => corrigir($('#dguia').value, $('#dtipo').value));
+    $('#ddup') && ($('#ddup').onclick = async () => {
+      try { await rpc('resolver_movimento', { p_id: id, p_acao: 'DUPLICADA' }); toast(`Guia ${x.guia} marcada como duplicada`); this.proxima(id); }
+      catch (e) { toast(erroMsg(e), true); }
+    });
+    $('#dlib2') && ($('#dlib2').onclick = () => $('#dlib').click());
     $('#dlib') && ($('#dlib').onclick = async () => {
       if (!await perguntar('Liberar mesmo assim?', 'A guia vai para Pendentes do jeito que está. Use só se você conferiu que está certa.', { ok: 'Liberar' })) return;
       try { await rpc('resolver_movimento', { p_id: id, p_acao: 'LIBERAR' }); toast('Liberada'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
@@ -707,34 +867,57 @@ const Conf = {
 
 // ---------------- Controle de serviços ----------------
 const Controle = {
-  filtro: { situacao: 'ABERTO', busca: '', mes: '' }, dados: [],
+  filtro: { situacao: 'ABERTO', busca: '', mes: '', pago: '' }, dados: [],
   async abrir() {
-    $('#pag').innerHTML = `<div class="cartao" style="margin-bottom:12px"><div class="linha">
+    $('#pag').innerHTML = `<h2 style="margin:0 0 12px">Controle de serviços</h2><div class="cartao" style="margin-bottom:12px"><div class="linha">
         <select id="ksit"><option value="ABERTO">Abertos (caçamba na rua)</option><option value="RETIRADO">Retirados</option><option value="">Todos</option></select>
         <input id="kmes" type="month" title="mês da colocação">
         <input id="kbusca" placeholder="guia, cliente, caçamba" style="flex:1;min-width:200px">
+        <select id="kpago"><option value="">Pagos e não pagos</option><option value="false">Só a receber (não pagos)</option><option value="true">Só recebidos (pagos)</option></select>
         <button class="btn sec peq" id="kcsv">Baixar CSV</button></div></div>
-      <div class="cartao" style="padding:0;overflow:auto;max-height:calc(100vh - 220px)"><table><thead><tr>
+      <div class="kpis" id="kkpis"></div>
+      <div class="cartao" style="padding:0;overflow:auto;max-height:calc(100vh - 300px)"><table><thead><tr>
         <th>Guia</th><th>Tipo</th><th>Data</th><th>Cliente</th><th class="num">Valor</th><th class="num">À receber</th><th>Resíduo</th><th>Caçamba</th>
         <th>Motorista</th><th>Retirada</th><th class="num">Dias</th><th>Pago</th></tr></thead><tbody id="ktab"></tbody></table></div>
       <div class="muted" id="kinfo" style="margin-top:8px"></div>`;
     $('#ksit').value = this.filtro.situacao; $('#kmes').value = this.filtro.mes; $('#kbusca').value = this.filtro.busca;
     $('#ksit').onchange = e => { this.filtro.situacao = e.target.value; this.carregar(); };
+    $('#kpago').value = this.filtro.pago; $('#kpago').onchange = e => { this.filtro.pago = e.target.value; this.carregar(); };
     $('#kmes').onchange = e => { this.filtro.mes = e.target.value; this.carregar(); };
     let tm; $('#kbusca').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { this.filtro.busca = e.target.value.trim(); this.carregar(); }, 350); };
     $('#kcsv').onclick = () => this.csv();
     this.carregar();
   },
-  async carregar() {
-    let q = db.from('v_servicos').select('*').order('data', { ascending: false }).limit(1000);
+  filtrar(q) {
     const f = this.filtro;
     if (f.situacao) q = q.eq('situacao', f.situacao);
+    if (f.pago) q = q.eq('pago', f.pago === 'true');
     if (f.mes) { const [a, m] = f.mes.split('-').map(Number); q = q.gte('data', `${f.mes}-01`).lt('data', m === 12 ? `${a+1}-01-01` : `${a}-${String(m+1).padStart(2,'0')}-01`); }
     if (f.busca) {
       const b = f.busca.replace(/[,()]/g, ' ');
       q = /^\d+$/.test(b) ? q.or(`guia.eq.${b},cacamba.eq.${b}`) : q.ilike('cliente_nome', `%${b}%`);
     }
-    const { data, error } = await q;
+    return q;
+  },
+  // totais com os mesmos filtros, sem o limite de 1000 linhas da tabela
+  async totais() {
+    const t = { n: 0, valor: 0, areceber: 0, recebido: 0, nAreceber: 0, nRecebido: 0 };
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await this.filtrar(db.from('v_servicos').select('valor_total,a_receber,pago')).order('id').range(de, de + 999);
+      if (error || !data) break;
+      data.forEach(s => { t.n++; t.valor += Number(s.valor_total || 0);
+        if (s.pago) { t.recebido += Number(s.a_receber || 0); t.nRecebido++; } else { t.areceber += Number(s.a_receber || 0); t.nAreceber++; } });
+      if (data.length < 1000) break;
+    }
+    $('#kkpis').innerHTML = `
+      <div class="kpi"><div class="muted">A receber (não pagos)</div><b style="color:var(--amarelo)">${brl(t.areceber)}</b><div class="muted">${t.nAreceber} serviço(s)</div></div>
+      <div class="kpi"><div class="muted">Recebido (pagos)</div><b style="color:var(--verde)">${brl(t.recebido)}</b><div class="muted">${t.nRecebido} serviço(s)</div></div>
+      <div class="kpi"><div class="muted">Valor total dos serviços</div><b>${brl(t.valor)}</b><div class="muted">${t.n} serviço(s)</div></div>`;
+  },
+  async carregar() {
+    $('#kkpis').innerHTML = '<div class="kpi muted">somando…</div>';
+    this.totais();
+    const { data, error } = await this.filtrar(db.from('v_servicos').select('*').order('data', { ascending: false }).limit(1000));
     if (error) return $('#ktab').innerHTML = `<tr><td colspan="12">${esc(error.message)}</td></tr>`;
     this.dados = data || [];
     $('#ktab').innerHTML = this.dados.map(s => `<tr class="clic" data-id="${s.id}"><td><b>${esc(s.guia)}</b></td><td>${esc(s.tipo_guia)}</td><td>${dataBR(s.data)}</td>
@@ -793,28 +976,79 @@ const Controle = {
 };
 
 // ---------------- Caçambas ----------------
+// o que falta para a guia ficar finalizada: retirada, pagamento e status FINALIZADO
+const faltasServico = (s, devAberta) => {
+  const f = [];
+  if (!s.data_retirada) f.push(devAberta ? `devolução lançada em ${dataBR(devAberta.data)} (${STATUS_NOME[devAberta.status].toLowerCase()} na conferência)` : 'devolução / retirada');
+  if (!s.pago) f.push('pagamento');
+  if ((s.status_pagamento || '').toUpperCase() !== 'FINALIZADO') f.push('marcar como finalizado');
+  return f;
+};
 const Cacambas = {
+  aberta: null,
   async abrir() {
-    $('#pag').innerHTML = `<div class="linha" style="margin-bottom:12px"><span class="selo" style="background:#f0fdf4;color:#166534">livre</span>
+    $('#pag').innerHTML = `<h2 style="margin:0 0 12px">Caçambas</h2><div class="linha" style="margin-bottom:12px"><span class="selo" style="background:#f0fdf4;color:#166534">livre</span>
       <span class="selo" style="background:#fff7ed;color:#9a3412">na rua</span><span class="selo s-DUPLICADA">aberta em 2 guias (conferir)</span>
-      <span class="esp"></span><span class="muted" id="cresumo"></span></div><div class="cacs" id="cgrid">carregando…</div>`;
-    const { data, error } = await db.from('v_cacambas').select('*').order('numero');
-    if (error) return $('#cgrid').innerHTML = esc(error.message);
+      <span class="selo s-DIVERGENCIA">● guias sem finalizar</span>
+      <span class="esp" style="flex:1"></span><span class="muted" id="cresumo"></span></div>
+      <div class="muted" style="margin-bottom:10px">Clique na caçamba para ver as guias dela e o que falta para finalizar cada uma.</div>
+      <div class="cacs" id="cgrid">carregando…</div>`;
+    const [cac, pend, dev] = await Promise.all([
+      db.from('v_cacambas').select('*').order('numero'),
+      db.from('servicos').select('id,cacamba').not('cacamba', 'is', null).or('data_retirada.is.null,pago.eq.false,status_pagamento.is.null,status_pagamento.neq.FINALIZADO').limit(5000),
+      db.from('movimentos').select('guia,data,status').eq('tipo', 'Devolução').in('status', ['PENDENTE', 'DIVERGENCIA'])]);
+    if (cac.error) return $('#cgrid').innerHTML = esc(cac.error.message);
+    this.devAbertas = {}; (dev.data || []).forEach(m => this.devAbertas[m.guia] = m);
+    const nPend = {}; (pend.data || []).forEach(s => nPend[s.cacamba] = (nPend[s.cacamba] || 0) + 1);
     const hoje = new Date(hojeISO());
     let livres = 0, rua = 0;
-    $('#cgrid').innerHTML = (data || []).filter(c => c.ativo).map(c => {
+    $('#cgrid').innerHTML = (cac.data || []).filter(c => c.ativo).map(c => {
       const ab = c.abertos || []; if (!ab.length) livres++; else rua++;
       const cls = !ab.length ? 'livre' : ab.length > 1 ? 'duas' : 'ocupada';
-      return `<div class="cac ${cls}"><b>${c.numero}</b>${ab.length ? ab.map(s => `guia ${esc(s.guia)}<br>${esc((s.cliente || '').slice(0, 22))}<br>${Math.round((hoje - new Date(s.data)) / 864e5)} dias`).join('<hr style="border:0;border-top:1px solid #fecaca;margin:4px 0">') : 'livre'}</div>`;
+      return `<div class="cac ${cls} ${this.aberta === c.numero ? 'sel' : ''}" data-n="${c.numero}"><div class="linha" style="justify-content:space-between"><b>${c.numero}</b>
+          ${nPend[c.numero] ? `<span class="selo s-DIVERGENCIA" title="guias sem finalizar">${nPend[c.numero]}</span>` : ''}</div>
+        ${ab.length ? ab.map(s => `guia ${esc(s.guia)}<br>${esc((s.cliente || '').slice(0, 22))}<br>${Math.round((hoje - new Date(s.data)) / 864e5)} dias`).join('<hr style="border:0;border-top:1px solid #fecaca;margin:4px 0">') : 'livre'}</div>`;
     }).join('');
     $('#cresumo').textContent = `${rua} na rua · ${livres} livres`;
+    $('#cgrid').querySelectorAll('.cac').forEach(d => d.onclick = () => this.abrirCacamba(Number(d.dataset.n)));
+  },
+  async abrirCacamba(n) {
+    this.aberta = n;
+    document.querySelectorAll('.cac').forEach(d => d.classList.toggle('sel', Number(d.dataset.n) === n));
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal" style="max-width:860px"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Caçamba ${n}</h3>
+        <button class="btn sec peq" id="cxf">Fechar</button></div><div id="cxl" style="margin-top:12px">carregando…</div></div>`;
+    f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+    document.body.appendChild(f);
+    $('#cxf', f).onclick = () => f.remove();
+    const { data, error } = await db.from('servicos').select('id,guia,tipo_guia,data,cliente_nome,valor_total,a_receber,data_retirada,guia_retirada,pago,status_pagamento,tipo_pagamento,mes_acerto,motorista_nome')
+      .eq('cacamba', n).order('data', { ascending: false }).limit(60);
+    if (error) return $('#cxl', f).innerHTML = `<div class="msg erro">${esc(error.message)}</div>`;
+    const l = (data || []).map(s => ({ ...s, faltas: faltasServico(s, this.devAbertas[s.guia]) }));
+    const abertas = l.filter(s => s.faltas.length), fechadas = l.filter(s => !s.faltas.length);
+    const linha = s => `<div class="gl ${s.faltas.length ? '' : 'fin'}" data-id="${s.id}">
+        <div class="glc"><span class="seta">▸</span><b style="font-size:16px">Guia ${esc(s.guia)}</b>
+          <span class="muted">${esc(s.tipo_guia)} · ${dataBR(s.data)} · ${esc(s.cliente_nome || '—')}</span><span style="flex:1"></span>
+          ${s.faltas.length ? `<span class="selo s-DIVERGENCIA">falta ${s.faltas.length}</span>` : '<span class="selo s-CONFIRMADA">finalizada</span>'}</div>
+        <div class="gld oculto">
+          <div>${s.data ? '✅' : '⬜'} Colocação em ${dataBR(s.data)}${s.motorista_nome ? ' · ' + esc(s.motorista_nome) : ''} · ${brl(s.valor_total)} (à receber ${brl(s.a_receber)})</div>
+          <div>${s.data_retirada ? `✅ Retirada em ${dataBR(s.data_retirada)}${s.guia_retirada ? ' (' + esc(s.guia_retirada) + ')' : ''}`
+              : `❌ Falta a retirada${this.devAbertas[s.guia] ? ` — a devolução foi lançada em ${dataBR(this.devAbertas[s.guia].data)} e está ${STATUS_NOME[this.devAbertas[s.guia].status].toLowerCase()} na conferência` : ' — a caçamba ainda está no cliente'}`}</div>
+          <div>${s.pago ? `✅ Pago${s.tipo_pagamento ? ' · ' + esc(s.tipo_pagamento) : ''}${s.mes_acerto ? ' · acerto ' + esc(s.mes_acerto) : ''}` : '❌ Falta o pagamento'}</div>
+          <div>${(s.status_pagamento || '').toUpperCase() === 'FINALIZADO' ? '✅ Finalizado' : `❌ Falta marcar como finalizado${s.status_pagamento ? ' (hoje: ' + esc(s.status_pagamento) + ')' : ''}`}</div>
+        </div></div>`;
+    $('#cxl', f).innerHTML = `${abertas.length ? `<div class="muted" style="margin-bottom:6px">Sem finalizar (${abertas.length})</div>${abertas.map(linha).join('')}` : '<div class="msg ok">Todas as guias desta caçamba estão finalizadas.</div>'}
+      ${fechadas.length ? `<div class="muted" style="margin:14px 0 6px">Finalizadas (últimas ${fechadas.length})</div>${fechadas.map(linha).join('')}` : ''}`;
+    $('#cxl', f).querySelectorAll('.gl').forEach(g => $('.glc', g).onclick = () => { $('.gld', g).classList.toggle('oculto'); g.classList.toggle('aberta'); });
+    // já abre as que faltam algo
+    $('#cxl', f).querySelectorAll('.gl:not(.fin)').forEach(g => { $('.gld', g).classList.remove('oculto'); g.classList.add('aberta'); });
   }
 };
 
-// ---------------- Turnos ----------------
+// ---------------- Controle de turnos ----------------
 const Turnos = {
   async abrir() {
-    $('#pag').innerHTML = `<div class="cartao" style="padding:0;overflow:auto"><table><thead><tr><th>Abertura</th><th>Motorista</th><th>Caminhão</th>
+    $('#pag').innerHTML = `<h2 style="margin:0 0 12px">Controle de turnos</h2><div class="cartao" style="padding:0;overflow:auto"><table><thead><tr><th>Abertura</th><th>Motorista</th><th>Caminhão</th>
       <th class="num">KM inicial</th><th>Fechamento</th><th class="num">KM final</th><th class="num">Rodou</th><th class="num">Guias</th><th>Avisos</th><th></th></tr></thead>
       <tbody id="ttab"><tr><td colspan="10">carregando…</td></tr></tbody></table></div>`;
     const { data, error } = await db.from('v_turnos').select('*').order('aberto_em', { ascending: false }).limit(300);
@@ -834,21 +1068,29 @@ const Turnos = {
 
 // ---------------- Cadastros ----------------
 const Cadastros = {
+  aba: 'motoristas',
   async abrir() {
     const admin = (EU.perfis || []).includes('admin');
-    const [m, c, cfg] = await Promise.all([db.from('motoristas').select('*').order('nome'), db.from('caminhoes').select('*').order('codigo'), db.from('config').select('*')]);
-    $('#pag').innerHTML = `<div class="grade g2">
-      <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Motoristas</h3>${admin ? '<button class="btn peq" id="nm">+ Motorista</button>' : ''}</div>
-        <table><tbody>${(m.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-m="${x.id}"><td>${esc(x.nome)}</td><td class="muted">${esc(x.email || '')}</td><td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <div class="cartao"><div class="linha" style="justify-content:space-between"><h3 style="margin:0">Caminhões</h3>${admin ? '<button class="btn peq" id="nc">+ Caminhão</button>' : ''}</div>
-        <table><tbody>${(c.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-c="${x.id}"><td><b>${esc(x.codigo)}</b></td><td>${esc(x.placa || '')}</td><td>${x.ativo ? '' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <div class="cartao"><h3 style="margin-top:0">Clientes</h3><input id="cbus" placeholder="buscar cliente" style="width:100%;border:1px solid var(--borda);border-radius:8px;padding:8px;margin-bottom:8px">
-        <div id="clis" style="max-height:420px;overflow:auto"></div><button class="btn peq" id="ncl" style="margin-top:8px">+ Cliente</button></div>
-      <div class="cartao"><h3 style="margin-top:0">Caçambas e regras</h3>
-        <div class="grade g2"><label class="campo">Nova caçamba nº<input id="ncac" inputmode="numeric"></label><div style="align-self:end"><button class="btn peq" id="ncacb" ${admin ? '' : 'disabled'}>Cadastrar</button></div></div>
-        ${(cfg.data || []).map(x => `<label class="campo" style="margin-top:10px">${x.chave === 'custo_fixo_a_receber' ? 'Custo fixo descontado do "À receber" (R$)' : 'Salto máximo de KM sem confirmação'}
-          <div class="linha"><input data-cfg="${x.chave}" value="${esc(x.valor)}" ${admin ? '' : 'disabled'} style="flex:1"> ${admin ? `<button class="btn sec peq" data-cfgb="${x.chave}">Salvar</button>` : ''}</div></label>`).join('')}
-      </div></div>`;
+    const [m, c, cfg, cacs] = await Promise.all([db.from('motoristas').select('*').order('nome'), db.from('caminhoes').select('*').order('codigo'), db.from('config').select('*'),
+      db.from('cacambas').select('*').order('numero')]);
+    const abas = [['motoristas','Motoristas'],['caminhoes','Caminhões'],['clientes','Clientes'],['cacambas','Caçambas'],['regras','Regras']];
+    const tabela = (cab, linhas) => `<div class="cartao" style="padding:0;overflow:auto"><table><thead><tr>${cab.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>`;
+    const corpo = {
+      motoristas: `<div class="linha" style="justify-content:flex-end;margin-bottom:10px">${admin ? '<button class="btn peq" id="nm">+ Motorista</button>' : ''}</div>
+        ${tabela(['Nome','E-mail','Situação'], (m.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-m="${x.id}"><td><b>${esc(x.nome)}</b></td><td class="muted">${esc(x.email || '')}</td><td>${x.ativo ? '<span class="selo s-CONFIRMADA">ativo</span>' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join(''))}`,
+      caminhoes: `<div class="linha" style="justify-content:flex-end;margin-bottom:10px">${admin ? '<button class="btn peq" id="nc">+ Caminhão</button>' : ''}</div>
+        ${tabela(['Código','Placa','Situação'], (c.data || []).map(x => `<tr class="${admin ? 'clic' : ''}" data-c="${x.id}"><td><b>${esc(x.codigo)}</b></td><td>${esc(x.placa || '')}</td><td>${x.ativo ? '<span class="selo s-CONFIRMADA">ativo</span>' : '<span class="selo s-DESCARTADA">inativo</span>'}</td></tr>`).join(''))}`,
+      clientes: `<div class="linha" style="margin-bottom:10px"><input id="cbus" placeholder="buscar cliente" style="flex:1;min-width:200px;border:1px solid var(--borda);border-radius:8px;padding:9px 10px">
+          <button class="btn peq" id="ncl">+ Cliente</button></div><div id="clis"></div>`,
+      cacambas: `<div class="linha" style="margin-bottom:10px"><label class="campo" style="flex-direction:row;align-items:center;gap:8px">Nova caçamba nº<input id="ncac" inputmode="numeric" style="width:120px"></label>
+          <button class="btn peq" id="ncacb" ${admin ? '' : 'disabled'}>Cadastrar</button><span class="muted">${(cacs.data || []).filter(x => x.ativo).length} ativas</span></div>
+        <div class="cacs">${(cacs.data || []).map(x => `<div class="cac ${x.ativo ? 'livre' : ''}" style="cursor:default"><b>${x.numero}</b>${x.ativo ? '' : 'inativa'}${x.observacoes ? '<br>' + esc(x.observacoes) : ''}</div>`).join('')}</div>`,
+      regras: `<div class="cartao" style="max-width:560px">${(cfg.data || []).map(x => `<label class="campo" style="margin-bottom:12px">${x.chave === 'custo_fixo_a_receber' ? 'Custo fixo descontado do "À receber" (R$)' : x.chave === 'km_salto_maximo' ? 'Salto máximo de KM sem confirmação' : esc(x.chave)}
+          <div class="linha"><input data-cfg="${x.chave}" value="${esc(x.valor)}" ${admin ? '' : 'disabled'} style="flex:1"> ${admin ? `<button class="btn sec peq" data-cfgb="${x.chave}">Salvar</button>` : ''}</div></label>`).join('')}</div>`
+    };
+    $('#pag').innerHTML = `<h2 style="margin:0 0 8px">Cadastros</h2><div class="subabas">${abas.map(([k, l]) => `<button data-sa="${k}" class="${k === this.aba ? 'ativo' : ''}">${l}</button>`).join('')}</div>
+      <div id="cadcorpo">${corpo[this.aba]}</div>`;
+    $('#pag').querySelectorAll('[data-sa]').forEach(b => b.onclick = () => { this.aba = b.dataset.sa; this.abrir(); });
     const editar = (tab, item, campos) => {
       const f = document.createElement('div'); f.className = 'modal-fundo';
       f.innerHTML = `<div class="modal"><h3>${item ? 'Editar' : 'Novo'}</h3><div class="grade">${campos.map(([k, l]) => k === 'ativo'
@@ -863,21 +1105,23 @@ const Cadastros = {
       };
     };
     if (admin) {
-      $('#nm').onclick = () => editar('motoristas', null, [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]);
-      $('#nc').onclick = () => editar('caminhoes', null, [['codigo','Código (J-001)'],['placa','Placa'],['ativo','Ativo']]);
+      $('#nm') && ($('#nm').onclick = () => editar('motoristas', null, [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]));
+      $('#nc') && ($('#nc').onclick = () => editar('caminhoes', null, [['codigo','Código (J-001)'],['placa','Placa'],['ativo','Ativo']]));
       document.querySelectorAll('[data-m]').forEach(tr => tr.onclick = () => editar('motoristas', m.data.find(x => x.id === tr.dataset.m), [['nome','Nome'],['email','E-mail'],['ativo','Ativo']]));
       document.querySelectorAll('[data-c]').forEach(tr => tr.onclick = () => editar('caminhoes', c.data.find(x => x.id === tr.dataset.c), [['codigo','Código'],['placa','Placa'],['ativo','Ativo']]));
-      $('#ncacb').onclick = async () => { try { await rpc('salvar_cadastro', { p_tabela: 'cacambas', p_id: null, p: { numero: $('#ncac').value } }); toast('Caçamba cadastrada'); $('#ncac').value = ''; } catch (e) { toast(erroMsg(e), true); } };
+      $('#ncacb') && ($('#ncacb').onclick = async () => { try { await rpc('salvar_cadastro', { p_tabela: 'cacambas', p_id: null, p: { numero: $('#ncac').value } }); toast('Caçamba cadastrada'); this.abrir(); } catch (e) { toast(erroMsg(e), true); } });
       document.querySelectorAll('[data-cfgb]').forEach(b => b.onclick = async () => {
         try { await rpc('salvar_cadastro', { p_tabela: 'config', p_id: b.dataset.cfgb, p: { valor: $(`[data-cfg="${b.dataset.cfgb}"]`).value } }); toast('Salvo'); } catch (e) { toast(erroMsg(e), true); } });
     }
     const campCli = [['nome','Nome'],['telefone','Telefone'],['endereco','Endereço'],['observacoes','Observações'],['ativo','Ativo']];
+    if (!$('#cbus')) return;
     $('#ncl').onclick = () => editar('clientes', null, campCli);
     let tm; const buscar = async () => {
       const b = $('#cbus').value.trim();
       let q = db.from('clientes').select('*').order('nome').limit(200); if (b) q = q.ilike('nome', `%${b}%`);
       const { data } = await q;
-      $('#clis').innerHTML = `<table><tbody>${(data || []).map(x => `<tr class="clic" data-cl="${x.id}"><td>${esc(x.nome)}</td><td class="muted">${esc(x.telefone || '')}</td></tr>`).join('')}</tbody></table>`;
+      $('#clis').innerHTML = `<div class="cartao" style="padding:0;overflow:auto;max-height:calc(100vh - 260px)"><table><thead><tr><th>Nome</th><th>Telefone</th><th>Endereço</th></tr></thead><tbody>${(data || []).map(x => `<tr class="clic" data-cl="${x.id}"><td>${esc(x.nome)}${x.ativo ? '' : ' <span class="selo s-DESCARTADA">inativo</span>'}</td><td class="muted">${esc(x.telefone || '')}</td><td class="muted">${esc(x.endereco || '')}</td></tr>`).join('')}</tbody></table></div>
+        <div class="muted" style="margin-top:6px">${(data || []).length === 200 ? 'Mostrando 200 — use a busca para achar os outros.' : (data || []).length + ' cliente(s)'}</div>`;
       $('#clis').querySelectorAll('[data-cl]').forEach(tr => tr.onclick = () => editar('clientes', data.find(x => x.id === tr.dataset.cl), campCli));
     };
     $('#cbus').oninput = () => { clearTimeout(tm); tm = setTimeout(buscar, 300); };
