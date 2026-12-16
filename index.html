@@ -561,7 +561,7 @@ const Conf = {
     this.modo = 'dias'; this.sel = null;
     $('#pag').innerHTML = `<div class="linha" style="justify-content:space-between;margin-bottom:12px">
         <h2 style="margin:0">Conferência</h2>
-        <div class="linha"><button class="btn" id="csinc">🔄 Atualizar com o AppSheet</button><span class="muted" id="csinfo"></span></div>
+        <div class="linha"><button class="btn" id="clancar">➕ Lançar guia</button><button class="btn sec" id="csinc">🔄 Atualizar com o AppSheet</button><span class="muted" id="csinfo"></span></div>
         <div class="filtros" style="margin:0"><button class="chip ${this.soAbertos ? 'ativo' : ''}" data-o="1">A tratar</button>
           <button class="chip ${this.soAbertos ? '' : 'ativo'}" data-o="0">Todos (60 dias)</button></div></div>
       <div id="cdias"><div class="muted">carregando…</div></div>`;
@@ -594,6 +594,7 @@ const Conf = {
 
   // ---------- botão Atualizar: AppSheet ⇄ Supabase ----------
   async ligarSinc() {
+    $('#clancar') && ($('#clancar').onclick = () => this.lancarGuia());
     const b = $('#csinc'); if (!b) return;
     b.onclick = () => this.sincronizar(b);
     const u = await rpc('ultima_sincronizacao').catch(() => null);
@@ -627,6 +628,7 @@ const Conf = {
         <button class="btn sec peq" id="cvoltar">← Motoristas</button>
         <h2 style="margin:0">${esc(motorista)} <span class="muted" style="font-size:16px;font-weight:600">· ${tituloDia(data)}${tituloDia(data).includes('·') ? '' : ' · ' + dataBR(data)}</span></h2>
         <span class="esp" style="flex:1"></span><span class="muted" id="cresumo"></span>
+        <button class="btn peq" id="clancar">➕ Lançar guia</button>
         <button class="btn sec peq" id="csinc">🔄 Atualizar com o AppSheet</button><span class="muted oculto" id="csinfo"></span></div>
       <div class="conf"><div>
         <div class="filtros" id="cfstatus"></div>
@@ -712,7 +714,7 @@ const Conf = {
           <div><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></div></div>
         <div class="muted">${dataBR(x.data)} · <b>${esc(x.motorista_nome || SEM_MOTORISTA)}</b> <button class="btn sec peq" id="cmot">✏️ Alterar motorista</button> · ${esc(x.caminhao || '')}
           ${x.enviado_em ? ' · enviada ' + dataHoraBR(x.enviado_em) : ''}${x.local ? ` · <a target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.local)}">mapa</a>` : ''}</div>
-        ${x.observacao ? `<div class="msg info">Motorista: ${esc(x.observacao)}</div>` : ''}
+        ${x.observacao ? `<div class="msg info">${x.observacao.startsWith('Lançada pelo escritório') ? '' : 'Motorista: '}${esc(x.observacao)}</div>` : ''}
         ${x.leitura_status === 'LIDA' ? `<div class="muted">🤖 Foto lida: guia <b>${esc(leitura.numero_guia || leitura.numero_guia_incerto || '?')}</b>${leitura.cliente ? ' · ' + esc(leitura.cliente) : ''}${leitura.numero_cacamba ? ' · caçamba ' + esc(leitura.numero_cacamba) : ''}${leitura.numero_cacamba_retirada ? ' · retirada ' + esc(leitura.numero_cacamba_retirada) : ''}${leitura.valor ? ' · ' + esc(leitura.valor) : ''}${leitura.tipo_marcado ? ' · ' + esc(leitura.tipo_marcado) : ''}</div>`
           : x.leitura_status === 'ERRO' ? `<div class="muted">🤖 Não consegui ler a foto (${esc(leitura.erro || '')}). <button class="btn sec peq" id="cler">Ler de novo</button></div>`
           : x.foto_path ? `<div class="muted">🤖 Foto ainda não lida. <button class="btn sec peq" id="cler">Ler agora</button></div>` : ''}
@@ -750,6 +752,62 @@ const Conf = {
     });
     this.ligarForm(x, aberto);
   },
+  // gerente lança a guia direto no app; entra como pendente e já abre para completar cliente e preço
+  async lancarGuia() {
+    const [mo, ca] = await Promise.all([db.from('motoristas').select('id,nome').eq('ativo', true).order('nome'), db.from('caminhoes').select('id,codigo,placa').eq('ativo', true).order('codigo')]);
+    if (mo.error || ca.error) return toast((mo.error || ca.error).message, true);
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal" style="max-width:640px"><h3>Lançar guia do escritório</h3><div class="grade">
+      <div class="grade g2"><label class="campo">Número da guia<input id="lg" inputmode="numeric" autocomplete="off"></label>
+        <label class="campo">Data da guia<input id="ld" type="date" value="${this.modo === 'dia' && this.dia ? esc(this.dia.data) : hojeISO()}" max="${hojeISO()}"></label></div>
+      <div class="tipo-grid">${['Colocação','Troca','Devolução'].map(t => `<button type="button" class="tipo ${t}" data-t="${t}">${t}</button>`).join('')}</div>
+      <div class="grade g2"><label class="campo">Motorista<select id="lm"><option value="">Escritório (sem motorista)</option>${(mo.data || []).map(m => `<option value="${m.id}" ${this.modo === 'dia' && this.dia?.motorista === m.nome ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
+        <label class="campo">Caminhão<select id="lc"><option value="">— escolha —</option>${(ca.data || []).map(c => `<option value="${c.id}">${esc(c.codigo)}${c.placa ? ' · ' + esc(c.placa) : ''}</option>`).join('')}</select></label></div>
+      <div class="grade g2"><label class="campo"><span id="lcl">Nº da caçamba</span><input id="lk" inputmode="numeric"></label>
+        <label class="campo oculto" id="lrw">Caçamba retirada<input id="lr" inputmode="numeric"></label></div>
+      <label class="campo">Foto da guia (opcional)<input id="lf" type="file" accept="image/*"></label>
+      <label class="campo">Observação<input id="lo" placeholder="opcional"></label>
+      <div class="muted">Depois de lançar, a guia abre na conferência para você completar cliente e preço e confirmar. Se o motorista não tiver turno nesse dia, o app cria um (sem KM).</div>
+      <div id="lmsg2"></div>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="lx">Cancelar</button><button class="btn" id="lok">Lançar guia</button></div></div></div>`;
+    document.body.appendChild(f);
+    let tipo = null, enviada = null; // enviada: foto que já subiu, para não subir de novo se der erro
+    const erro = t => $('#lmsg2', f).innerHTML = `<div class="msg erro">${esc(t)}</div>`;
+    f.querySelectorAll('.tipo').forEach(b => b.onclick = () => {
+      f.querySelectorAll('.tipo').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); tipo = b.dataset.t;
+      $('#lrw', f).classList.toggle('oculto', tipo !== 'Troca'); $('#lcl', f).textContent = tipo === 'Troca' ? 'Caçamba colocada' : 'Nº da caçamba';
+    });
+    $('#lf', f).onchange = () => enviada = null;
+    $('#lx', f).onclick = () => f.remove();
+    $('#lok', f).onclick = async () => {
+      const guia = $('#lg', f).value.replace(/\D/g, ''), data = $('#ld', f).value, mot = $('#lm', f).value, cam = $('#lc', f).value;
+      const inteiro = id => parseInt($(id, f).value.replace(/\D/g, ''), 10) || null;
+      if (!guia) return erro('Digite o número da guia.');
+      if (!data) return erro('Informe a data da guia.');
+      if (!tipo) return erro('Escolha se é Colocação, Troca ou Devolução.');
+      if (mot && !cam) return erro('Escolha o caminhão.');
+      if (tipo === 'Troca' && !inteiro('#lr')) return erro('Na troca, informe a caçamba retirada.');
+      const bt = $('#lok', f); bt.disabled = true; bt.textContent = 'Lançando…'; $('#lmsg2', f).innerHTML = '';
+      try {
+        const foto = $('#lf', f).files[0];
+        if (foto && !enviada) {
+          const hash = await sha256(await foto.arrayBuffer()), blob = await comprimir(foto), path = `escritorio/${crypto.randomUUID()}.jpg`;
+          const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/jpeg' });
+          if (up.error) throw up.error;
+          enviada = { path, hash };
+        }
+        const r = await rpc('lancar_guia_escritorio', { p_guia: guia, p_data: data, p_tipo: tipo, p_motorista_id: mot || null, p_caminhao_id: cam || null,
+          p_cacamba_colocada: inteiro('#lk'), p_cacamba_retirada: tipo === 'Troca' ? inteiro('#lr') : null,
+          p_foto_path: enviada?.path || null, p_foto_hash: enviada?.hash || null, p_obs: $('#lo', f).value });
+        f.remove(); toast(`Guia ${r.guia} lançada${r.turno_criado ? ' · turno criado' : ''}`);
+        if (enviada) sb.functions.invoke('jgw-ler-guia', { body: { envio_id: r.envio_id } }).catch(() => {});
+        const m = r.motorista || SEM_MOTORISTA;
+        this.dia = { motorista: m, data: r.data }; this.filtro = 'TODOS'; this.tipo = ''; this.sel = r.movimento_id;
+        await this.abrirDia(m, r.data);
+      } catch (e) { bt.disabled = false; bt.textContent = 'Lançar guia'; erro(erroMsg(e)); }
+    };
+    $('#lg', f).focus();
+  },
   // troca o motorista do lançamento (ou de todos os lançamentos abertos na tela do dia)
   async alterarMotorista(x) {
     const { data, error } = await db.from('motoristas').select('id,nome').eq('ativo', true).order('nome');
@@ -759,7 +817,7 @@ const Conf = {
       <div class="muted">Hoje está: <b>${esc(x.motorista_nome || SEM_MOTORISTA)}</b></div>
       <label class="campo">Motorista certo<select id="amot"><option value="">— escolha —</option>${(data || []).filter(m => m.nome !== x.motorista_nome).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label>
       ${total > 1 ? `<label class="linha"><input type="checkbox" id="atodas"> Trocar em todos os ${total} lançamentos de ${esc(x.motorista_nome || SEM_MOTORISTA)} em ${dataBR(x.data)}</label>` : ''}
-      <div class="muted">Se a guia já foi confirmada, o controle de serviços também é corrigido.</div>
+      <div class="muted">Se a guia já foi confirmada, o controle de serviços também é corrigido. Se o motorista não tiver turno nesse dia, o app cria um (sem KM).</div>
       <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="amc">Cancelar</button><button class="btn" id="amo">Salvar</button></div></div></div>`;
     document.body.appendChild(f);
     $('#amc', f).onclick = () => f.remove();
@@ -768,7 +826,7 @@ const Conf = {
       $('#amo', f).disabled = true;
       try {
         const r = await rpc('alterar_motorista', { p_ids: $('#atodas', f)?.checked ? this.itens.map(i => i.id) : [x.id], p_motorista_id: mot });
-        f.remove(); toast(`${r.alterados} lançamento(s) agora com ${r.motorista}`);
+        f.remove(); toast(`${r.alterados} lançamento(s) agora com ${r.motorista}${r.turnos_criados ? ' · turno criado' : ''}`);
         this.sel = null; await this.carregar();
         if (!this.itens.length) return this.telaDias();
         const p = this.itens.find(i => ['PENDENTE','DIVERGENCIA'].includes(i.status)) || this.itens[0];
