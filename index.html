@@ -710,7 +710,7 @@ const Conf = {
       <div class="grade" style="align-content:start">
         <div class="linha" style="justify-content:space-between"><div style="font-size:26px;font-weight:800">Guia ${esc(x.guia)}</div>
           <div><span class="selo t-${esc(x.tipo)}">${esc(x.tipo)}</span> <span class="selo s-${x.status}">${STATUS_NOME[x.status]}</span></div></div>
-        <div class="muted">${dataBR(x.data)} · ${esc(x.motorista_nome || '—')} · ${esc(x.caminhao || '')}
+        <div class="muted">${dataBR(x.data)} · <b>${esc(x.motorista_nome || SEM_MOTORISTA)}</b> <button class="btn sec peq" id="cmot">✏️ Alterar motorista</button> · ${esc(x.caminhao || '')}
           ${x.enviado_em ? ' · enviada ' + dataHoraBR(x.enviado_em) : ''}${x.local ? ` · <a target="_blank" href="https://maps.google.com/?q=${encodeURIComponent(x.local)}">mapa</a>` : ''}</div>
         ${x.observacao ? `<div class="msg info">Motorista: ${esc(x.observacao)}</div>` : ''}
         ${x.leitura_status === 'LIDA' ? `<div class="muted">🤖 Foto lida: guia <b>${esc(leitura.numero_guia || leitura.numero_guia_incerto || '?')}</b>${leitura.cliente ? ' · ' + esc(leitura.cliente) : ''}${leitura.numero_cacamba ? ' · caçamba ' + esc(leitura.numero_cacamba) : ''}${leitura.numero_cacamba_retirada ? ' · retirada ' + esc(leitura.numero_cacamba_retirada) : ''}${leitura.valor ? ' · ' + esc(leitura.valor) : ''}${leitura.tipo_marcado ? ' · ' + esc(leitura.tipo_marcado) : ''}</div>`
@@ -726,6 +726,7 @@ const Conf = {
              ${o.foto_path ? `<button class="btn sec peq" data-vf="${esc(o.foto_path)}">ver foto</button>` : ''}</div>`).join('')}</div></div>` : ''}
         <div class="cartao">${form}</div>
       </div></div>`;
+    $('#cmot') && ($('#cmot').onclick = () => this.alterarMotorista(x));
     $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('.zoomavel').forEach(i => i.onclick = () => i.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('[data-vf]').forEach(b => b.onclick = async () => {
@@ -748,6 +749,32 @@ const Conf = {
       try { await rpc('desfazer_confirmacao', { p_id: id }); toast('Desfeito'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
     });
     this.ligarForm(x, aberto);
+  },
+  // troca o motorista do lançamento (ou de todos os lançamentos abertos na tela do dia)
+  async alterarMotorista(x) {
+    const { data, error } = await db.from('motoristas').select('id,nome').eq('ativo', true).order('nome');
+    if (error) return toast(error.message, true);
+    const total = this.itens.length, f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal"><h3>Alterar motorista · guia ${esc(x.guia)}</h3><div class="grade">
+      <div class="muted">Hoje está: <b>${esc(x.motorista_nome || SEM_MOTORISTA)}</b></div>
+      <label class="campo">Motorista certo<select id="amot"><option value="">— escolha —</option>${(data || []).filter(m => m.nome !== x.motorista_nome).map(m => `<option value="${m.id}">${esc(m.nome)}</option>`).join('')}</select></label>
+      ${total > 1 ? `<label class="linha"><input type="checkbox" id="atodas"> Trocar em todos os ${total} lançamentos de ${esc(x.motorista_nome || SEM_MOTORISTA)} em ${dataBR(x.data)}</label>` : ''}
+      <div class="muted">Se a guia já foi confirmada, o controle de serviços também é corrigido.</div>
+      <div class="linha" style="justify-content:flex-end"><button class="btn sec" id="amc">Cancelar</button><button class="btn" id="amo">Salvar</button></div></div></div>`;
+    document.body.appendChild(f);
+    $('#amc', f).onclick = () => f.remove();
+    $('#amo', f).onclick = async () => {
+      const mot = $('#amot', f).value; if (!mot) return toast('Escolha o motorista.', true);
+      $('#amo', f).disabled = true;
+      try {
+        const r = await rpc('alterar_motorista', { p_ids: $('#atodas', f)?.checked ? this.itens.map(i => i.id) : [x.id], p_motorista_id: mot });
+        f.remove(); toast(`${r.alterados} lançamento(s) agora com ${r.motorista}`);
+        this.sel = null; await this.carregar();
+        if (!this.itens.length) return this.telaDias();
+        const p = this.itens.find(i => ['PENDENTE','DIVERGENCIA'].includes(i.status)) || this.itens[0];
+        this.abrirItem(p.id);
+      } catch (e) { $('#amo', f).disabled = false; toast(erroMsg(e), true); }
+    };
   },
   async recarregarItem(id) {
     const { data } = await db.from('v_conferencia').select('*').eq('id', id).single();
