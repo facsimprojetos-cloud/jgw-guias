@@ -97,6 +97,8 @@ tr.clic:hover{background:#f1f5f9;cursor:pointer}
 .hist div{padding:6px 10px;border-bottom:1px solid var(--borda)}
 .hist div:last-child{border-bottom:0}
 .item.feito{opacity:.6}
+.hist .outro{cursor:pointer;border-radius:8px;padding:4px 6px;margin:0 -6px}
+.hist .outro:hover{background:#f1f5f9}
 .fotos{position:sticky;top:64px;display:flex;flex-direction:column;gap:10px}
 .fotos .foto{position:relative}
 .foto2{position:relative}
@@ -740,11 +742,10 @@ const Conf = {
           `<div><b>${esc(s.tipo_guia)}</b> ${dataBR(s.data)} · ${esc(s.cliente || '—')} · caçamba ${esc(s.cacamba ?? '—')} · ${brl((s.preco||0)-(s.desconto||0))}
            ${s.data_retirada ? ` · <b>retirada ${dataBR(s.data_retirada)}</b> (${esc(s.guia_retirada || '')})` : ' · <b style="color:#b45309">aberta</b>'}</div>`).join('')}</div></div>` : ''}
         ${outros.length ? `<div><div class="muted" style="margin-bottom:4px">Lançamentos desta guia</div><div class="hist">${outros.map(o =>
-          `<div class="linha" style="justify-content:space-between"><span><span class="selo t-${esc(o.tipo)}">${esc(o.tipo)}</span>
+          `<div class="linha outro" data-outro="${o.id}" style="justify-content:space-between" title="Clique para abrir, editar ou marcar como duplicada"><span><span class="selo t-${esc(o.tipo)}">${esc(o.tipo)}</span>
              ${o.enviado_em ? dataHoraBR(o.enviado_em) : dataBR(o.data)} · ${esc(o.motorista || '—')} <span class="selo s-${o.status}">${STATUS_NOME[o.status]}</span>
              ${o.mesmo_motorista_dia ? '<span class="selo s-DUPLICADA">mesmo motorista e dia</span>' : ''}${o.mesma_foto ? ' <span class="selo s-DUPLICADA">mesma foto</span>' : ''}</span>
-             <span class="linha" style="gap:4px">${o.foto_path ? `<button class="btn sec peq" data-vf="${esc(o.foto_path)}">ver foto</button>` : ''}
-               <button class="btn sec peq" data-ir="${o.id}" data-irm="${esc(o.motorista || SEM_MOTORISTA)}" data-ird="${esc(o.data)}" title="Abrir este lançamento para desfazer, corrigir ou marcar como duplicado">abrir</button></span></div>`).join('')}</div></div>` : ''}
+             <span class="btn sec peq">abrir ›</span></div>`).join('')}</div><div class="muted" style="margin-top:4px">Clique num lançamento para editar ou marcar como duplicada.</div></div>` : ''}
         <div class="cartao">${form}</div>
       </div></div>`;
     $('#cmot') && ($('#cmot').onclick = () => this.alterarMotorista(x));
@@ -756,11 +757,8 @@ const Conf = {
     });
     $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('.zoomavel').forEach(i => i.onclick = () => i.classList.toggle('zoom'));
-    // abre o outro lançamento da guia (pode ser de outro motorista ou outro dia)
-    $('#cdet').querySelectorAll('[data-ir]').forEach(b => b.onclick = async () => {
-      this.dia = { motorista: b.dataset.irm, data: b.dataset.ird }; this.filtro = 'TODOS'; this.tipo = ''; this.sel = b.dataset.ir;
-      await this.abrirDia(b.dataset.irm, b.dataset.ird);
-    });
+    // abre o outro lançamento da guia ali mesmo (pode ser de outro motorista ou outro dia)
+    $('#cdet').querySelectorAll('[data-outro]').forEach(d => d.onclick = () => this.editarOutro(x, outros.find(o => o.id === d.dataset.outro)));
     $('#cdet').querySelectorAll('[data-vf]').forEach(b => b.onclick = async () => {
       const u = await urlFoto(b.dataset.vf); if (!u) return toast('Foto não encontrada', true);
       const f = document.createElement('div'); f.className = 'modal-fundo';
@@ -884,6 +882,49 @@ const Conf = {
         <button class="btn" id="cvolt2">Voltar para os motoristas</button></div>`;
       $('#cvolt2').onclick = () => this.telaDias();
     });
+  },
+  // editar outro lançamento da mesma guia: número, tipo, duplicada, descartar (mesmo se já confirmado)
+  async editarOutro(atual, o) {
+    if (!o) return;
+    const foto = o.foto_path ? await urlFoto(o.foto_path) : null, conf = o.status === 'CONFIRMADA';
+    const f = document.createElement('div'); f.className = 'modal-fundo';
+    f.innerHTML = `<div class="modal" style="max-width:860px;max-height:94vh;overflow:auto"><div class="linha" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">Guia ${esc(atual.guia)} · <span class="selo t-${esc(o.tipo)}">${esc(o.tipo)}</span> <span class="selo s-${o.status}">${STATUS_NOME[o.status]}</span></h3>
+        <button class="btn sec peq" id="ox">Fechar</button></div>
+      <div class="grade g2" style="align-items:start">
+        <div class="foto" style="position:relative;top:0;min-height:0">${foto ? `<img src="${foto}" data-path="${esc(o.foto_path)}" style="max-height:70vh;width:100%;object-fit:contain"><button class="girar">↻ Girar</button>` : '<div class="sem">Sem foto</div>'}</div>
+        <div class="grade" style="align-content:start">
+          <div class="muted">${o.enviado_em ? dataHoraBR(o.enviado_em) : dataBR(o.data)} · <b>${esc(o.motorista || SEM_MOTORISTA)}</b></div>
+          ${conf ? `<div class="msg aviso">Este lançamento está <b>confirmado</b>. Ao salvar, marcar como duplicada ou descartar, a confirmação é desfeita${o.tipo === 'Devolução' ? ' (a baixa da caçamba no controle volta a ficar aberta)' : ' (o serviço sai do controle)'}.</div>` : ''}
+          <label class="campo">Número da guia<input id="og" value="${esc(atual.guia)}"></label>
+          <label class="campo">Tipo<select id="ot">${['Colocação','Troca','Devolução'].map(t => `<option ${t === o.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+          <div class="linha"><button class="btn" id="osal">Salvar correção</button><button class="btn perigo" id="odup">Marcar como duplicada</button></div>
+          <div class="linha"><button class="btn sec" id="odesc">Descartar</button><button class="btn sec" id="oir">Abrir no dia do motorista</button></div>
+          <div id="omsg"></div>
+        </div></div></div>`;
+    document.body.appendChild(f);
+    f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+    $('#ox', f).onclick = () => f.remove();
+    const g = $('.girar', f); if (g) { let r = 0; const img = g.previousElementSibling; g.onclick = () => { r = (r + 90) % 360; girarImagem(img, r); }; }
+    const fazer = async (args, ok) => {
+      f.querySelectorAll('button').forEach(b => b.disabled = true);
+      try { await rpc('resolver_movimento', { p_id: o.id, ...args }); toast(ok); f.remove(); await this.recarregarItem(atual.id); }
+      catch (e) { f.querySelectorAll('button').forEach(b => b.disabled = false); $('#omsg', f).innerHTML = `<div class="msg erro">${esc(erroMsg(e))}</div>`; }
+    };
+    $('#osal', f).onclick = () => fazer({ p_acao: 'CORRIGIR', p_guia: $('#og', f).value, p_tipo: $('#ot', f).value }, 'Lançamento corrigido');
+    $('#odup', f).onclick = async () => {
+      if (conf && !await perguntar('Marcar como duplicada', 'Este lançamento está confirmado. A confirmação será desfeita e ele fica como duplicado.', { ok: 'Marcar', perigo: true })) return;
+      fazer({ p_acao: 'DUPLICADA' }, 'Marcado como duplicada');
+    };
+    $('#odesc', f).onclick = async () => {
+      const m = await perguntar('Descartar lançamento', `Este lançamento da guia ${esc(atual.guia)} sai da conferência${conf ? ' e a confirmação é desfeita' : ''}.`, { campo: 'Motivo', ok: 'Descartar', perigo: true });
+      if (m === null) return; fazer({ p_acao: 'DESCARTAR', p_motivo: m }, 'Descartado');
+    };
+    $('#oir', f).onclick = async () => {
+      f.remove(); const mo = o.motorista || SEM_MOTORISTA;
+      this.dia = { motorista: mo, data: o.data }; this.filtro = 'TODOS'; this.tipo = ''; this.sel = o.id;
+      await this.abrirDia(mo, o.data);
+    };
   },
   // troca rápida do tipo (ex.: o motorista mandou troca, mas foi só colocação)
   formTipo(x) {
