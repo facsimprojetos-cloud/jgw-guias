@@ -98,7 +98,11 @@ tr.clic:hover{background:#f1f5f9;cursor:pointer}
 .hist div:last-child{border-bottom:0}
 .item.feito{opacity:.6}
 .fotos{position:sticky;top:64px;display:flex;flex-direction:column;gap:10px}
-.fotos .foto{position:static}
+.fotos .foto{position:relative}
+.foto2{position:relative}
+.girar{position:absolute;top:8px;right:8px;border:0;border-radius:999px;background:rgba(15,23,42,.75);color:#fff;font-weight:700;padding:6px 12px;cursor:pointer}
+.girar:hover{background:rgba(15,23,42,.95)}
+.foto2 .girar{top:36px}
 .foto2{background:#0f172a;border-radius:12px;overflow:hidden;border:3px solid #fca5a5}
 .foto2 .leg{background:#fee2e2;color:#7f1d1d;font-size:12px;font-weight:600;padding:6px 10px}
 .foto2 img{display:block;max-width:100%;max-height:45vh;margin:0 auto;cursor:zoom-in;transition:transform .2s}
@@ -542,6 +546,19 @@ const Escritorio = {
 
 // ---------------- Conferência ----------------
 const SEM_MOTORISTA = 'Sem motorista';
+// gira a foto de verdade (desenha de novo), para o zoom e o tamanho continuarem certos
+async function girarImagem(img, graus) {
+  if (!img.dataset.orig) img.dataset.orig = img.src;
+  const g = ((graus % 360) + 360) % 360;
+  if (!g) { img.src = img.dataset.orig; return; }
+  try {
+    const bmp = await createImageBitmap(await (await fetch(img.dataset.orig)).blob());
+    const c = document.createElement('canvas'), deitada = g % 180 !== 0;
+    c.width = deitada ? bmp.height : bmp.width; c.height = deitada ? bmp.width : bmp.height;
+    const ctx = c.getContext('2d'); ctx.translate(c.width / 2, c.height / 2); ctx.rotate(g * Math.PI / 180); ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+    img.src = await new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), 'image/jpeg', .92));
+  } catch (e) { toast('Não consegui girar a foto', true); }
+}
 const diaSemana = d => ['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(d + 'T12:00:00').getDay()];
 const tituloDia = d => { const h = hojeISO(), o = new Date(Date.now() - 864e5 - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
   return d === h ? 'Hoje' : d === o ? 'Ontem' : `${dataBR(d)} · ${diaSemana(d)}`; };
@@ -688,13 +705,14 @@ const Conf = {
     const leitura = x.leitura || {};
     const foto = x.foto_path ? await urlFoto(x.foto_path) : null;
     let form = '';
-    if (x.status === 'PENDENTE' && (x.tipo === 'Colocação' || x.tipo === 'Troca')) form = this.formColocacao(x, leitura);
-    else if (x.status === 'PENDENTE' && x.tipo === 'Devolução') form = this.formDevolucao(x, aberto);
+    if (x.status === 'PENDENTE' && (x.tipo === 'Colocação' || x.tipo === 'Troca')) form = this.formTipo(x) + this.formColocacao(x, leitura);
+    else if (x.status === 'PENDENTE' && x.tipo === 'Devolução') form = this.formTipo(x) + this.formDevolucao(x, aberto);
     else if (x.status === 'DIVERGENCIA') form = this.formDivergencia(x);
     else if (x.status === 'DUPLICADA') form = `<div class="msg info"><b>Duplicada.</b> ${esc(x.motivo || '')}</div>
         <button class="btn sec" style="margin-top:10px" id="fvoltar">Não era repetida: voltar para a conferência</button>`;
     else if (x.status === 'CONFIRMADA') form = `<div class="msg ok">Confirmada ${x.confirmado_em ? 'em ' + dataHoraBR(x.confirmado_em) : ''}.</div>
-        ${x.origem === 'APP' ? `<button class="btn sec" style="margin-top:10px" id="fdesfazer">Desfazer confirmação</button>` : ''}`;
+        <button class="btn sec" style="margin-top:10px" id="fdesfazer">Desfazer confirmação</button>
+        <div class="muted" style="margin-top:6px">Use se confirmou errado (por exemplo, era colocação e entrou como devolução). Depois de desfazer dá para trocar o tipo.</div>`;
     else form = `<div class="msg info">Descartada. ${esc(x.motivo || '')}</div>`;
 
     // outros lançamentos da mesma guia (para o gestor ver que o motorista lançou 2 vezes)
@@ -705,9 +723,9 @@ const Conf = {
     if (this.sel !== id) return; // trocou de guia enquanto carregava
     $('#cdet').innerHTML = `<div class="det">
       <div class="fotos">
-        <div class="foto">${foto ? `<img src="${foto}" id="cimg">` : `<div class="sem">Sem foto</div>`}</div>
+        <div class="foto">${foto ? `<img src="${foto}" id="cimg" data-path="${esc(x.foto_path)}"><button class="girar" title="Girar a foto">↻ Girar</button>` : `<div class="sem">Sem foto</div>`}</div>
         ${primeiro ? `<div class="foto2"><div class="leg">⚠ Outro lançamento da mesma guia: ${esc(primeiro.tipo)} · ${primeiro.enviado_em ? dataHoraBR(primeiro.enviado_em) : dataBR(primeiro.data)} · ${esc(primeiro.motorista || '—')} · ${STATUS_NOME[primeiro.status]}</div>
-          ${foto2 ? `<img src="${foto2}" class="zoomavel">` : '<div class="sem">Sem foto</div>'}</div>` : ''}
+          ${foto2 ? `<img src="${foto2}" class="zoomavel" data-path="${esc(primeiro.foto_path)}"><button class="girar" title="Girar a foto">↻ Girar</button>` : '<div class="sem">Sem foto</div>'}</div>` : ''}
       </div>
       <div class="grade" style="align-content:start">
         <div class="linha" style="justify-content:space-between"><div style="font-size:26px;font-weight:800">Guia ${esc(x.guia)}</div>
@@ -729,6 +747,12 @@ const Conf = {
         <div class="cartao">${form}</div>
       </div></div>`;
     $('#cmot') && ($('#cmot').onclick = () => this.alterarMotorista(x));
+    $('#cdet').querySelectorAll('.girar').forEach(b => {
+      const img = b.previousElementSibling, chave = 'jgw-rot:' + img.dataset.path;
+      let g = 0; try { g = Number(localStorage.getItem(chave)) || 0; } catch (e) {}
+      if (g) girarImagem(img, g);
+      b.onclick = e => { e.stopPropagation(); g = (g + 90) % 360; try { localStorage.setItem(chave, g); } catch (x) {} girarImagem(img, g); };
+    });
     $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('.zoomavel').forEach(i => i.onclick = () => i.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('[data-vf]').forEach(b => b.onclick = async () => {
@@ -747,7 +771,9 @@ const Conf = {
       await this.recarregarItem(id);
     });
     $('#fdesfazer') && ($('#fdesfazer').onclick = async () => {
-      if (!await perguntar('Desfazer confirmação', 'A guia volta para pendente e o controle é desfeito.', { perigo: true, ok: 'Desfazer' })) return;
+      const txt = x.tipo === 'Devolução' ? `A baixa da guia ${esc(x.guia)} no controle é desfeita (a caçamba volta a ficar aberta) e o lançamento volta para pendente. A planilha recebe a mudança no próximo Atualizar.`
+        : `O lançamento volta para pendente e o serviço sai do controle. Se o serviço já foi para a planilha, corrija por lá.`;
+      if (!await perguntar('Desfazer confirmação', txt, { perigo: true, ok: 'Desfazer' })) return;
       try { await rpc('desfazer_confirmacao', { p_id: id }); toast('Desfeito'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
     });
     this.ligarForm(x, aberto);
@@ -852,6 +878,11 @@ const Conf = {
       $('#cvolt2').onclick = () => this.telaDias();
     });
   },
+  // troca rápida do tipo (ex.: o motorista mandou troca, mas foi só colocação)
+  formTipo(x) {
+    return `<div class="linha" style="margin-bottom:12px;gap:6px"><span class="muted">Tipo da guia:</span>
+      ${['Colocação','Troca','Devolução'].map(t => `<button class="chip ${t === x.tipo ? 'ativo' : ''}" data-novotipo="${t}">${t}</button>`).join('')}</div>`;
+  },
   formColocacao(x, leitura) {
     const sugCli = leitura.cliente || '';
     const res = (leitura.residuo || '').toLowerCase().includes('lixo') ? 'lixo' : 'entulho';
@@ -909,6 +940,11 @@ const Conf = {
       } catch (e) { toast(erroMsg(e), true); }
     };
     $('#fdesc2') && ($('#fdesc2').onclick = descartar);
+    document.querySelectorAll('[data-novotipo]').forEach(b => b.onclick = async () => {
+      const t = b.dataset.novotipo; if (t === x.tipo) return;
+      if (!await perguntar('Trocar o tipo', `A guia ${esc(x.guia)} passa de <b>${esc(x.tipo)}</b> para <b>${esc(t)}</b>. O sistema confere de novo.`, { ok: 'Trocar' })) return;
+      corrigir(x.guia, t);
+    });
     $('#ddesc') && ($('#ddesc').onclick = descartar);
     $('#dcorr') && ($('#dcorr').onclick = () => corrigir($('#dguia').value, $('#dtipo').value));
     $('#ddup') && ($('#ddup').onclick = async () => {
