@@ -743,7 +743,8 @@ const Conf = {
           `<div class="linha" style="justify-content:space-between"><span><span class="selo t-${esc(o.tipo)}">${esc(o.tipo)}</span>
              ${o.enviado_em ? dataHoraBR(o.enviado_em) : dataBR(o.data)} · ${esc(o.motorista || '—')} <span class="selo s-${o.status}">${STATUS_NOME[o.status]}</span>
              ${o.mesmo_motorista_dia ? '<span class="selo s-DUPLICADA">mesmo motorista e dia</span>' : ''}${o.mesma_foto ? ' <span class="selo s-DUPLICADA">mesma foto</span>' : ''}</span>
-             ${o.foto_path ? `<button class="btn sec peq" data-vf="${esc(o.foto_path)}">ver foto</button>` : ''}</div>`).join('')}</div></div>` : ''}
+             <span class="linha" style="gap:4px">${o.foto_path ? `<button class="btn sec peq" data-vf="${esc(o.foto_path)}">ver foto</button>` : ''}
+               <button class="btn sec peq" data-ir="${o.id}" data-irm="${esc(o.motorista || SEM_MOTORISTA)}" data-ird="${esc(o.data)}" title="Abrir este lançamento para desfazer, corrigir ou marcar como duplicado">abrir</button></span></div>`).join('')}</div></div>` : ''}
         <div class="cartao">${form}</div>
       </div></div>`;
     $('#cmot') && ($('#cmot').onclick = () => this.alterarMotorista(x));
@@ -755,6 +756,11 @@ const Conf = {
     });
     $('#cimg') && ($('#cimg').onclick = e => e.target.classList.toggle('zoom'));
     $('#cdet').querySelectorAll('.zoomavel').forEach(i => i.onclick = () => i.classList.toggle('zoom'));
+    // abre o outro lançamento da guia (pode ser de outro motorista ou outro dia)
+    $('#cdet').querySelectorAll('[data-ir]').forEach(b => b.onclick = async () => {
+      this.dia = { motorista: b.dataset.irm, data: b.dataset.ird }; this.filtro = 'TODOS'; this.tipo = ''; this.sel = b.dataset.ir;
+      await this.abrirDia(b.dataset.irm, b.dataset.ird);
+    });
     $('#cdet').querySelectorAll('[data-vf]').forEach(b => b.onclick = async () => {
       const u = await urlFoto(b.dataset.vf); if (!u) return toast('Foto não encontrada', true);
       const f = document.createElement('div'); f.className = 'modal-fundo';
