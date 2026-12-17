@@ -626,7 +626,7 @@ const Conf = {
       if (!r || r.erro) throw new Error(r?.erro || 'Não foi possível atualizar.');
       const pp = r.para_planilha || {}, dp = r.da_planilha || {}, cf = (r.resumo || {}).conferencia || {};
       await perguntar('Atualizado', `<div class="grade" style="gap:6px">
-        <div>✅ <b>Supabase → planilha:</b> ${pp.conferencia || 0} na Conferência, ${pp.controle_atualizados || 0} atualizado(s) e ${pp.controle_novos || 0} novo(s) no Controle.</div>
+        <div>✅ <b>Supabase → planilha:</b> ${pp.conferencia || 0} na Conferência, ${pp.controle_atualizados || 0} atualizado(s) e ${pp.controle_novos || 0} novo(s)${pp.controle_apagados ? ` e ${pp.controle_apagados} apagado(s)` : ''} no Controle.</div>
         <div>✅ <b>AppSheet → Supabase:</b> ${dp['Lançamento'] ?? '—'} lançamentos e ${dp['Conferência Serviços'] ?? '—'} linhas da conferência lidas.</div>
         <div class="muted">Na conferência agora: ${cf.PENDENTE || 0} pendente(s) e ${cf.DIVERGENCIA || 0} divergência(s) da planilha · ${r.segundos ?? '?'} s</div>
         ${(pp.nao_achados || []).length ? `<div class="msg aviso">Não achei na planilha: ${pp.nao_achados.map(esc).join(', ')}</div>` : ''}</div>`, { ok: 'OK', cancelar: 'Fechar' });
@@ -712,7 +712,7 @@ const Conf = {
         <button class="btn sec" style="margin-top:10px" id="fvoltar">Não era repetida: voltar para a conferência</button>`;
     else if (x.status === 'CONFIRMADA') form = `<div class="msg ok">Confirmada ${x.confirmado_em ? 'em ' + dataHoraBR(x.confirmado_em) : ''}.</div>
         <button class="btn sec" style="margin-top:10px" id="fdesfazer">Desfazer confirmação</button>
-        <div class="muted" style="margin-top:6px">Use se confirmou errado (por exemplo, era colocação e entrou como devolução). Depois de desfazer dá para trocar o tipo.</div>`;
+        <div class="muted" style="margin-top:6px">Use se confirmou errado (por exemplo, era colocação e entrou como devolução, ou a troca foi só colocação). Depois de desfazer dá para trocar o tipo e confirmar de novo.</div>`;
     else form = `<div class="msg info">Descartada. ${esc(x.motivo || '')}</div>`;
 
     // outros lançamentos da mesma guia (para o gestor ver que o motorista lançou 2 vezes)
@@ -772,7 +772,8 @@ const Conf = {
     });
     $('#fdesfazer') && ($('#fdesfazer').onclick = async () => {
       const txt = x.tipo === 'Devolução' ? `A baixa da guia ${esc(x.guia)} no controle é desfeita (a caçamba volta a ficar aberta) e o lançamento volta para pendente. A planilha recebe a mudança no próximo Atualizar.`
-        : `O lançamento volta para pendente e o serviço sai do controle. Se o serviço já foi para a planilha, corrija por lá.`;
+        : x.tipo === 'Troca' ? `A troca da guia ${esc(x.guia)} é desfeita: o serviço dela sai do controle, a caçamba que tinha sido retirada volta a ficar aberta e o lançamento volta para pendente. Na planilha, a linha sai do Controle no próximo Atualizar.`
+        : `A colocação da guia ${esc(x.guia)} é desfeita: o serviço sai do controle e o lançamento volta para pendente. Na planilha, a linha sai do Controle no próximo Atualizar.`;
       if (!await perguntar('Desfazer confirmação', txt, { perigo: true, ok: 'Desfazer' })) return;
       try { await rpc('desfazer_confirmacao', { p_id: id }); toast('Desfeito'); this.recarregarItem(id); } catch (e) { toast(erroMsg(e), true); }
     });
@@ -895,7 +896,10 @@ const Conf = {
         <label class="campo">Desconto<input id="fdesc" inputmode="decimal" placeholder="0,00"></label>
         <label class="campo">Resíduo<select id="fres"><option ${res==='entulho'?'selected':''}>entulho</option><option ${res==='lixo'?'selected':''}>lixo</option></select></label>
         <label class="campo">Caçamba colocada<input id="fcac" inputmode="numeric" value="${esc(x.cacamba_colocada ?? leitura.numero_cacamba ?? '')}"></label></div>
-      ${x.tipo === 'Troca' ? `<label class="campo">Caçamba retirada nesta troca<select id="fret"><option value="">carregando…</option></select></label>
+      ${x.tipo === 'Troca' ? `<label class="campo">Caçamba retirada nesta troca
+          <input id="fretbusca" placeholder="digite o nº da caçamba, a guia ou o cliente" autocomplete="off">
+          <select id="fret" size="6" style="margin-top:6px"><option value="">carregando…</option></select></label>
+        <div class="muted" id="fretinfo"></div>
         <label class="linha muted"><input type="checkbox" id="fsemret"> Não houve retirada (ou o serviço antigo não está no controle)</label>` : ''}
       <label class="campo">Observação<input id="fobs"></label>
       <div class="totais"><span>Valor total <b id="ftot">—</b></span><span>À receber <b id="frec">—</b></span></div>
@@ -985,10 +989,27 @@ const Conf = {
       const ab = data || [];
       const ret = x.cacamba_retirada ?? (parseInt((x.leitura || {}).numero_cacamba_retirada) || null);
       const ord = ab.sort((a, b) => (b.cacamba === ret) - (a.cacamba === ret));
-      $('#fret').innerHTML = `<option value="">— escolha a caçamba que saiu —</option>` + ord.map(s =>
-        `<option value="${s.id}" ${s.cacamba === ret && ord.filter(z => z.cacamba === ret).length === 1 ? 'selected' : ''}>Caçamba ${esc(s.cacamba ?? '?')} · guia ${esc(s.guia)} · ${esc(s.cliente_nome || '—')} · desde ${dataBR(s.data)}</option>`).join('');
-      $('#fret').onchange = () => { const s = ab.find(z => z.id === $('#fret').value); if (s && !$('#fcli').value) { $('#fcli').value = s.cliente_nome || ''; $('#fcli').onchange(); } };
-      $('#fret').onchange();
+      // busca: nº da caçamba exato vem primeiro, depois guia e cliente
+      const semAcento = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      let escolhido = ord.filter(z => z.cacamba === ret).length === 1 ? ord.find(z => z.cacamba === ret).id : '';
+      const desenhar = () => {
+        const q = semAcento($('#fretbusca').value.trim());
+        let l = ord;
+        if (q) l = ord.filter(z => String(z.cacamba ?? '') === q || String(z.guia).includes(q) || semAcento(z.cliente_nome).includes(q) || String(z.cacamba ?? '').startsWith(q))
+                     .sort((a, b) => (String(b.cacamba) === q) - (String(a.cacamba) === q));
+        const vis = l.slice(0, 200);
+        $('#fret').innerHTML = vis.map(z => `<option value="${z.id}" ${z.id === escolhido ? 'selected' : ''}>Caçamba ${esc(z.cacamba ?? '?')} · guia ${esc(z.guia)} · ${esc(z.cliente_nome || '—')} · desde ${dataBR(z.data)}</option>`).join('')
+          || '<option value="" disabled>Nenhuma caçamba aberta com isso</option>';
+        if (escolhido && !vis.some(z => z.id === escolhido)) escolhido = '';
+        if (!escolhido && q && vis.length === 1) { escolhido = vis[0].id; $('#fret').value = escolhido; $('#fret').onchange(); }
+        const sel = ord.find(z => z.id === escolhido);
+        $('#fretinfo').innerHTML = sel ? `Retirada: <b>caçamba ${esc(sel.cacamba ?? '?')}</b> da guia ${esc(sel.guia)} (${esc(sel.cliente_nome || '—')})`
+          : `${l.length} caçamba(s) aberta(s)${l.length > 200 ? ' — mostrando 200, digite para filtrar' : ''}. Clique na que saiu.`;
+      };
+      $('#fret').onchange = () => { escolhido = $('#fret').value; const z = ab.find(k => k.id === escolhido); if (z && !$('#fcli').value) { $('#fcli').value = z.cliente_nome || ''; $('#fcli').onchange(); } desenhar(); };
+      $('#fretbusca').oninput = desenhar;
+      if (ret) $('#fretbusca').value = String(ret);
+      desenhar(); if (escolhido) $('#fret').onchange();
     }
     $('#fconf') && ($('#fconf').onclick = async () => {
       const p = { data: $('#fdata')?.value };

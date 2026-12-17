@@ -3,7 +3,8 @@
  *
  * O botão "Atualizar com o AppSheet" do app (jgw.gutgestao.com.br) chama este script (doPost), que:
  *   1. devolve para a planilha o que o escritório tratou no Supabase
- *      (status da Conferência, correção de guia/tipo, baixas e serviços novos no Controle);
+ *      (status da Conferência, correção de guia/tipo, baixas, serviços novos no Controle
+ *       e linhas do Controle de colocações/trocas que o escritório desfez);
  *   2. manda as abas da planilha para o Supabase (lançamentos novos dos motoristas no AppSheet);
  *   3. pede ao Supabase para processar e reavaliar com as regras novas;
  *   4. devolve de novo para a planilha o que mudou no passo 3.
@@ -17,7 +18,8 @@
  *   d) Rode a função registrarWebApp uma vez (autorize quando o Google pedir).
  *   e) Rode testarSincronizacao para conferir. Depois disso o botão do app já funciona.
  *
- * Cuidados: nunca apaga linhas nem escreve por cima de colunas com fórmula.
+ * Cuidados: não escreve por cima de colunas com fórmula. Só apaga linha do Controle quando o escritório
+ * desfez a colocação/troca no app, e só se o ID Serviço (ou a linha + número da guia) bater.
  */
 
 const SUPABASE_URL = 'https://swledaccsxcqpffjvtdh.supabase.co';
@@ -77,6 +79,7 @@ function sincronizar() {
       conferencia: antes.conferencia + depois.conferencia,
       controle_atualizados: antes.controle_atualizados + depois.controle_atualizados,
       controle_novos: antes.controle_novos + depois.controle_novos,
+      controle_apagados: antes.controle_apagados + depois.controle_apagados,
       nao_achados: antes.nao_achados.concat(depois.nao_achados)
     },
     da_planilha: enviado, resumo: resumo
@@ -113,9 +116,10 @@ const data_ = function (s) { if (!s) return ''; const p = String(s).split('/'); 
 function devolverParaPlanilha_() {
   const tok = token_();
   const x = rpc_('jgw_exportar', { p_token: tok });
-  const res = { conferencia: 0, controle_atualizados: 0, controle_novos: 0, nao_achados: [] };
-  const okMov = [], okServ = [];
-  if (!x.conferencia.length && !x.controle.length) return res;
+  const res = { conferencia: 0, controle_atualizados: 0, controle_novos: 0, controle_apagados: 0, nao_achados: [] };
+  const okMov = [], okServ = [], okExc = [];
+  x.excluir = x.excluir || [];
+  if (!x.conferencia.length && !x.controle.length && !x.excluir.length) return res;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   // ---- Conferência Serviços: status, motivo, data de confirmação e correções de guia/tipo
@@ -184,8 +188,25 @@ function devolverParaPlanilha_() {
     });
   }
 
+  // ---- Controle: apaga as linhas de colocações/trocas desfeitas no app (de baixo para cima)
+  if (x.excluir.length) {
+    SpreadsheetApp.flush();
+    const sh = ss.getSheetByName(ABA_CTRL);
+    const v = sh.getDataRange().getValues(), cab = v[0];
+    const col = {}; cab.forEach(function (h, j) { col[h] = j; });
+    const linhas = [];
+    x.excluir.forEach(function (e) {
+      let i = null;
+      for (let k = 1; k < v.length; k++) if (String(v[k][col['ID Serviço']]) === e.id) { i = k; break; }
+      if (i === null && e.linha && v[e.linha - 1] && !v[e.linha - 1][col['ID Serviço']] && guiaNum_(v[e.linha - 1][col['GUIA']]) === e.guia) i = e.linha - 1;
+      if (i === null) { okExc.push(e.id); res.nao_achados.push('Controle guia ' + e.guia + ' para apagar (confira se ainda está na planilha)'); return; }
+      linhas.push(i + 1); okExc.push(e.id);
+    });
+    linhas.sort(function (a, b) { return b - a; }).forEach(function (l) { sh.deleteRow(l); res.controle_apagados++; });
+  }
+
   SpreadsheetApp.flush();
-  rpc_('jgw_exportado', { p_token: tok, p: { gerado_em: x.gerado_em, movimentos: okMov, servicos: okServ } });
+  rpc_('jgw_exportado', { p_token: tok, p: { gerado_em: x.gerado_em, movimentos: okMov, servicos: okServ, excluidos: okExc } });
   return res;
 }
 
